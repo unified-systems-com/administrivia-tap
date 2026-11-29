@@ -18,6 +18,7 @@ import re
 import uuid
 from dataclasses import replace
 from html import unescape
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -91,11 +92,39 @@ def _chart_dataset(html: str) -> dict[str, Any]:
     return _chart_option(html)["dataset"]  # type: ignore[no-any-return]
 
 
+class _ScriptBodies(HTMLParser):
+    """Collect the text of every <script> element, as the browser's HTML parser reads it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.bodies: list[str] = []
+        self._inside = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script":
+            self._inside = True
+            self.bodies.append("")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._inside = False
+
+    def handle_data(self, data: str) -> None:
+        if self._inside:
+            self.bodies[-1] += data
+
+
+def _script_bodies(html: str) -> list[str]:
+    parser = _ScriptBodies()
+    parser.feed(html)
+    return parser.bodies
+
+
 def _table_rows(html: str) -> list[dict[str, Any]]:
     """The embedded projection rows of a raw-mode table panel (the JSON payload script that carries `_url`)."""
-    for raw in re.findall(r"<script[^>]*>(.*?)</script>", html, re.S):
+    for raw in _script_bodies(html):
         try:
-            data = json.loads(unescape(raw))
+            data = json.loads(raw)
         except ValueError:
             continue
         if isinstance(data, list) and data and isinstance(data[0], dict) and "field" not in data[0]:
