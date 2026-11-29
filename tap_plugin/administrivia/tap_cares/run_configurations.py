@@ -44,16 +44,13 @@ def component_configurability(registry_key: str) -> str:
     from tap_cares.registry import collector_registry, emitter_registry
     from tap_cares.run_configuration import check_declaration
 
-    for registry in (collector_registry, emitter_registry):
-        try:
-            cls = registry.get(registry_key)
-        except Exception:  # noqa: BLE001, S112 - not in this registry; try the next
-            continue
-        try:
-            return str(check_declaration(cls).configurability)
-        except Exception:  # noqa: BLE001 - a refused declaration has no configurability to show
-            return ""
-    return ""
+    cls = collector_registry.get_optional(registry_key) or emitter_registry.get_optional(registry_key)
+    if cls is None:
+        return ""
+    try:
+        return str(check_declaration(cls).configurability)
+    except Exception:  # noqa: BLE001 - a refused declaration has no configurability to show
+        return ""
 
 
 def create_url(registry_key: str) -> str:
