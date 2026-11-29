@@ -3,131 +3,711 @@
     "grift_version": "1",
     "spine_version": 2,
     "type_versions": {
-      "USES_LAYOUT": 1,
       "USES_PANEL": 1,
       "USES_SEARCH": 1,
       "batch": 2,
-      "layout": 1,
       "page": 1,
       "panel": 1,
-      "search": 1
+      "search": 1,
+      "layout": 1
     }
   },
   "_reserved": {},
   "batches": [
     {
       "batch_entity": {
-        "entity_id": "019df989-91d8-760a-bf46-31b01fd4778a",
+        "entity_id": "01a22841-3176-77c4-a8b8-43f1d7e3d42b",
         "entity_type": "batch",
-        "name": "Administrivia page v0.2.0",
+        "name": "Administrivia page v0.4.0",
         "dimensions": {}
       },
       "batch_node": {
         "source": "plugins.administrivia",
-        "name": "Administrivia page v0.2.0",
-        "description": "Administrivia admin page at /administrivia (renamed from /grid). Surfaces the grid-overview graph and the all-entities table. v0.2.0 drops the landing_page entity + USES_LANDING_PAGE edge \u2014 administrivia is no longer the site landing; that role moves to genericom (see plugins/genericom/grift/pages.grift.json batch 'Genericom landing page v0.1.0')."
+        "name": "Administrivia page v0.4.0",
+        "description": "Administrivia landing at /administrivia as an administrator's dashboard: node, edge and batch figures, nodes and edges by type, the most-referenced nodes, writers and relationship shapes. Retires the v0.2.0 grid-overview graph, the all-entities table and their searches and layout (owner ruling 2026-11-29 (cares-config Q27))."
       },
       "nodes": [
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e77c78c39c18",
+            "entity_id": "01a22841-3176-77c4-a8b8-43c8f1ea0183",
             "entity_type": "search",
-            "name": "All Grid Entities",
+            "name": "Administrivia — node totals",
             "dimensions": {}
           },
           "node": {
-            "name": "All Grid Entities",
-            "description": "All entity nodes in the grid.",
-            "search_type": "orm",
+            "name": "Administrivia — node totals",
+            "description": "Live nodes of every node type, and how many node types have at least one: exactly one row (nodes, node_types). A module runner because Gryphon cannot aggregate over an unlabelled node scan (MATCH (n) RETURN COUNT(n)); missing capability: unified-systems-com/tap#1418 (req-grid-search-canonical-read-3). owner ruling 2026-11-29 (cares-config Q27).",
+            "search_type": "module",
             "root": "node",
             "definition": {
-              "filters": {},
-              "order_by": [
-                "name"
-              ]
+              "runner_key": "tap_plugin.administrivia.searches.node_counts:node-totals"
+            },
+            "input_schema": {
+              "type": "object",
+              "description": "The runner takes no inputs.",
+              "properties": {},
+              "additionalProperties": false
             }
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e77d65cd238d",
+            "entity_id": "01a22841-3176-77c4-a8b8-43c92c55ff68",
             "entity_type": "search",
-            "name": "All Grid Edges",
+            "name": "Administrivia — nodes by type",
             "dimensions": {}
           },
           "node": {
-            "name": "All Grid Edges",
-            "description": "All edges in the grid.",
-            "search_type": "orm",
-            "root": "edge",
+            "name": "Administrivia — nodes by type",
+            "description": "Live nodes per node type, one row per type that has at least one (entity_type, nodes), largest first. Types with no entities have no row: the grouping, not a display filter (owner ruling 2026-11-29 (cares-config Q27)). A module runner because Gryphon cannot aggregate over an unlabelled node scan (MATCH (n) RETURN n.entity_type, COUNT(n)); missing capability: unified-systems-com/tap#1418 (req-grid-search-canonical-read-3).",
+            "search_type": "module",
+            "root": "node",
             "definition": {
-              "filters": {},
-              "order_by": [
-                "entity_id"
+              "runner_key": "tap_plugin.administrivia.searches.node_counts:node-type-counts"
+            },
+            "input_schema": {
+              "type": "object",
+              "description": "The runner takes no inputs.",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ca5aba86fb",
+            "entity_type": "search",
+            "name": "Administrivia — edge total",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — edge total",
+            "description": "Live edges of every type: one row (edges).",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (a)-[e]->(b)",
+                "RETURN COUNT(e) AS edges"
               ]
             }
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e77e9fc402ae",
-            "entity_type": "layout",
-            "name": "Grid Overview",
+            "entity_id": "01a22841-3176-77c4-a8b8-43cbfe516896",
+            "entity_type": "search",
+            "name": "Administrivia — batches by status",
             "dimensions": {}
           },
           "node": {
-            "name": "Grid Overview",
-            "description": "All entities in the grid shown as a graph.",
+            "name": "Administrivia — batches by status",
+            "description": "GRIFT batches per lifecycle status (open, closed, failed): one row per status that has a batch.",
+            "search_type": "gryphon",
+            "root": "node",
             "definition": {
-              "inputs": [],
-              "steps": [
+              "query": [
+                "MATCH (b:batch)",
+                "RETURN b.data.status AS status, COUNT(b) AS batches",
+                "ORDER BY status"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ccaefd5361",
+            "entity_type": "search",
+            "name": "Administrivia — latest batch",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — latest batch",
+            "description": "The most recently created batch: the last write to this grid. LIMIT 1 is the question itself (the latest), not a cap.",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (b:batch)",
+                "RETURN b.name AS name, b.data.source AS source, b.created_at AS written_at",
+                "ORDER BY written_at DESC",
+                "LIMIT 1"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43cd69a8487b",
+            "entity_type": "search",
+            "name": "Administrivia — edges by type",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — edges by type",
+            "description": "Live edges per edge type, one row per type that has at least one edge, largest first. Every such type is returned: no top-N (owner ruling 2026-11-29 (cares-config Q27)).",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (a)-[e]->(b)",
+                "RETURN e.data.edge_type AS edge_type, COUNT(e) AS edges",
+                "ORDER BY edges DESC"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43cea850b02f",
+            "entity_type": "search",
+            "name": "Administrivia — most-referenced nodes",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — most-referenced nodes",
+            "description": "The ten nodes with the most inbound edges (entity_id, name, entity_type, inbound). Ten is owner ruling 2026-11-29 (cares-config Q27). Inbound only: Gryphon's aggregation rejects an undirected pattern, so total degree is not computed.",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (n)<-[e]-(m)",
+                "RETURN n.entity_id AS entity_id, n.name AS name, n.entity_type AS entity_type, COUNT(e) AS inbound",
+                "ORDER BY inbound DESC",
+                "LIMIT 10"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43cf008e5e7b",
+            "entity_type": "search",
+            "name": "Administrivia — batches by source and status",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — batches by source and status",
+            "description": "GRIFT batches per writer (the batch source) and status: one row per (source, status) pair that has a batch.",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (b:batch)",
+                "RETURN b.data.source AS source, b.data.status AS status, COUNT(b) AS batches"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d0f384e0e9",
+            "entity_type": "search",
+            "name": "Administrivia — relationship shapes",
+            "dimensions": {}
+          },
+          "node": {
+            "name": "Administrivia — relationship shapes",
+            "description": "Live edges grouped by (from type, edge type, to type), largest first: the schema this grid actually uses. Every shape is returned; the table pages it.",
+            "search_type": "gryphon",
+            "root": "node",
+            "definition": {
+              "query": [
+                "MATCH (a)-[e]->(b)",
+                "RETURN a.entity_type AS from_type, e.data.edge_type AS edge_type, b.entity_type AS to_type, COUNT(e) AS edges",
+                "ORDER BY edges DESC"
+              ]
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d13c7b0aef",
+            "entity_type": "panel",
+            "name": "Nodes",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-nodes",
+            "name": "Nodes",
+            "description": "Live nodes of every type.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "config": {
+              "title": "Nodes",
+              "title_style": "bold",
+              "layout": "stacked",
+              "value_field": "nodes",
+              "value_formatter": "integer",
+              "unit": "live",
+              "hide_header": true,
+              "null_text": "not observed",
+              "missing_text": "not returned by the search",
+              "empty_text": "No rows."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d3e023e116",
+            "entity_type": "panel",
+            "name": "Node Types",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-node-types",
+            "name": "Node Types",
+            "description": "Node types with at least one live node.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "config": {
+              "title": "Node types",
+              "title_style": "bold",
+              "layout": "stacked",
+              "value_field": "node_types",
+              "value_formatter": "integer",
+              "unit": "in use",
+              "hide_header": true,
+              "null_text": "not observed",
+              "missing_text": "not returned by the search",
+              "empty_text": "No rows."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d56264248e",
+            "entity_type": "panel",
+            "name": "Edges",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-edges",
+            "name": "Edges",
+            "description": "Live edges of every type.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "config": {
+              "title": "Edges",
+              "title_style": "bold",
+              "layout": "stacked",
+              "value_field": "edges",
+              "value_formatter": "integer",
+              "unit": "live",
+              "hide_header": true,
+              "null_text": "not observed",
+              "missing_text": "not returned by the search",
+              "empty_text": "No rows."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d7cea26324",
+            "entity_type": "panel",
+            "name": "Batches By Status",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-batches",
+            "name": "Batches By Status",
+            "description": "GRIFT batches per status; failed is a problem, open is a write in flight or left unsealed.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "config": {
+              "title_style": "bold",
+              "layout": "stacked",
+              "value_field": "batches",
+              "value_formatter": "integer",
+              "unit": "batches",
+              "hide_header": true,
+              "null_text": "not observed",
+              "missing_text": "not returned by the search",
+              "empty_text": "No batches have been written.",
+              "title_field": "status",
+              "tone": {
+                "field": "status",
+                "map": {
+                  "failed": "bad",
+                  "open": "warn"
+                },
+                "default": "neutral"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d951373a92",
+            "entity_type": "panel",
+            "name": "Last Write",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-last-write",
+            "name": "Last Write",
+            "description": "When this grid was last written, and by whom.",
+            "view": "tap_web/panels/stat_card_panel.html",
+            "config": {
+              "title": "Last write",
+              "title_style": "bold",
+              "layout": "stacked",
+              "value_field": "written_at",
+              "value_formatter": "age",
+              "lines": [
                 {
-                  "type": "search",
-                  "search-id": "main"
+                  "field": "source",
+                  "label": "Source"
+                },
+                {
+                  "field": "name",
+                  "label": "Batch"
                 }
               ],
-              "presentation": {
-                "placement": "cytoscape:cose"
+              "hide_header": true,
+              "null_text": "not observed",
+              "blank_text": "(empty)",
+              "empty_text": "Nothing has been written."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43dbfee7ec68",
+            "entity_type": "panel",
+            "name": "Nodes By Type",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-node-type-chart",
+            "name": "Nodes By Type",
+            "description": "Live nodes per node type; only types with nodes.",
+            "view": "tap_web/panels/chart.html",
+            "config": {
+              "option": {
+                "tooltip": {
+                  "trigger": "axis",
+                  "axisPointer": {
+                    "type": "shadow"
+                  }
+                },
+                "grid": {
+                  "left": 8,
+                  "right": 48,
+                  "top": 8,
+                  "bottom": 28,
+                  "containLabel": true
+                },
+                "xAxis": {
+                  "type": "value",
+                  "minInterval": 1,
+                  "splitLine": {
+                    "lineStyle": {
+                      "opacity": 0.35
+                    }
+                  }
+                },
+                "yAxis": {
+                  "type": "category",
+                  "inverse": true,
+                  "axisLabel": {
+                    "interval": 0,
+                    "width": 200,
+                    "overflow": "truncate"
+                  }
+                },
+                "series": [
+                  {
+                    "type": "bar",
+                    "encode": {
+                      "x": "nodes",
+                      "y": "entity_type"
+                    },
+                    "barMaxWidth": 18,
+                    "label": {
+                      "show": true,
+                      "position": "right",
+                      "formatter": "{@nodes}"
+                    }
+                  }
+                ]
               },
-              "interactions": {}
+              "types": {
+                "nodes": "number",
+                "entity_type": "category"
+              },
+              "height": 480,
+              "aria_label": "Live nodes per node type, largest first",
+              "empty_text": "Nothing to count yet."
             }
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e77fa29d8d65",
+            "entity_id": "01a22841-3176-77c4-a8b8-43dd08eddc61",
             "entity_type": "panel",
-            "name": "Grid Overview",
+            "name": "Edges By Type",
             "dimensions": {
               "tap.graph": "web"
             }
           },
           "node": {
-            "slug": "grid-overview-graph",
-            "name": "Grid Overview",
-            "view": "tap_viz/panels/graph_panel.html",
+            "slug": "administrivia-landing-edge-type-chart",
+            "name": "Edges By Type",
+            "description": "Live edges per edge type; only types with edges.",
+            "view": "tap_web/panels/chart.html",
             "config": {
-              "height": "840px"
+              "option": {
+                "tooltip": {
+                  "trigger": "axis",
+                  "axisPointer": {
+                    "type": "shadow"
+                  }
+                },
+                "grid": {
+                  "left": 8,
+                  "right": 48,
+                  "top": 8,
+                  "bottom": 28,
+                  "containLabel": true
+                },
+                "xAxis": {
+                  "type": "value",
+                  "minInterval": 1,
+                  "splitLine": {
+                    "lineStyle": {
+                      "opacity": 0.35
+                    }
+                  }
+                },
+                "yAxis": {
+                  "type": "category",
+                  "inverse": true,
+                  "axisLabel": {
+                    "interval": 0,
+                    "width": 200,
+                    "overflow": "truncate"
+                  }
+                },
+                "series": [
+                  {
+                    "type": "bar",
+                    "encode": {
+                      "x": "edges",
+                      "y": "edge_type"
+                    },
+                    "barMaxWidth": 18,
+                    "label": {
+                      "show": true,
+                      "position": "right",
+                      "formatter": "{@edges}"
+                    }
+                  }
+                ]
+              },
+              "types": {
+                "edges": "number",
+                "edge_type": "category"
+              },
+              "height": 480,
+              "aria_label": "Live edges per edge type, largest first",
+              "empty_text": "Nothing to count yet."
             }
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e7806fa99ee8",
+            "entity_id": "01a22841-3176-77c4-a8b8-43df710ad1e8",
             "entity_type": "panel",
-            "name": "All Entities",
+            "name": "Most-Referenced Nodes",
             "dimensions": {
               "tap.graph": "web"
             }
           },
           "node": {
-            "slug": "grid-all-nodes-table",
-            "name": "All Entities",
+            "slug": "administrivia-landing-most-referenced",
+            "name": "Most-Referenced Nodes",
+            "description": "The ten nodes with the most inbound edges.",
             "view": "tap_web/panels/table_panel.html",
-            "editor_view": "tap_web/panels/table_panel_editor.html",
             "config": {
-              "column_mode": "common_metadata",
-              "default_page_size": 100
+              "columns": [
+                {
+                  "title": "Name",
+                  "field": "name",
+                  "widthGrow": 2
+                },
+                {
+                  "title": "Type",
+                  "field": "entity_type",
+                  "widthGrow": 1
+                },
+                {
+                  "title": "Inbound",
+                  "field": "inbound",
+                  "width": 110,
+                  "hozAlign": "right"
+                }
+              ],
+              "row_url_template": "/object/{entity_type}/node--{entity_id}/",
+              "default_page_size": 10,
+              "chrome": "minimal",
+              "empty_text": "No node has an inbound edge."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e1f9871734",
+            "entity_type": "panel",
+            "name": "Writers",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-writers",
+            "name": "Writers",
+            "description": "GRIFT batches per source, stacked by status.",
+            "view": "tap_web/panels/chart.html",
+            "config": {
+              "option": {
+                "tooltip": {
+                  "trigger": "axis",
+                  "axisPointer": {
+                    "type": "shadow"
+                  }
+                },
+                "legend": {
+                  "top": 0
+                },
+                "grid": {
+                  "left": 8,
+                  "right": 36,
+                  "top": 32,
+                  "bottom": 28,
+                  "containLabel": true
+                },
+                "xAxis": {
+                  "type": "value",
+                  "minInterval": 1,
+                  "splitLine": {
+                    "lineStyle": {
+                      "opacity": 0.35
+                    }
+                  }
+                },
+                "yAxis": {
+                  "type": "category",
+                  "inverse": true,
+                  "axisLabel": {
+                    "interval": 0,
+                    "width": 200,
+                    "overflow": "truncate"
+                  }
+                },
+                "series": [
+                  {
+                    "type": "bar",
+                    "stack": "batches",
+                    "barMaxWidth": 18
+                  }
+                ]
+              },
+              "series_by": {
+                "category": "source",
+                "series": "status",
+                "value": "batches",
+                "order": [
+                  "closed",
+                  "open",
+                  "failed"
+                ]
+              },
+              "color_map": {
+                "map": {
+                  "closed": "neutral",
+                  "open": "warn",
+                  "failed": "bad"
+                }
+              },
+              "types": {
+                "batches": "number"
+              },
+              "height": 480,
+              "aria_label": "GRIFT batches per source, stacked by status",
+              "empty_text": "No batches have been written.",
+              "blank_text": "(no source)"
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e38b498ed8",
+            "entity_type": "panel",
+            "name": "Relationship Shapes",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-shapes",
+            "name": "Relationship Shapes",
+            "description": "Live edges grouped by (from type, edge type, to type).",
+            "view": "tap_web/panels/table_panel.html",
+            "config": {
+              "columns": [
+                {
+                  "title": "From type",
+                  "field": "from_type",
+                  "widthGrow": 1
+                },
+                {
+                  "title": "Edge type",
+                  "field": "edge_type",
+                  "widthGrow": 1
+                },
+                {
+                  "title": "To type",
+                  "field": "to_type",
+                  "widthGrow": 1
+                },
+                {
+                  "title": "Edges",
+                  "field": "edges",
+                  "width": 110,
+                  "hozAlign": "right"
+                }
+              ],
+              "default_page_size": 25,
+              "quick_filter": true,
+              "empty_text": "No edges yet."
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e5de579518",
+            "entity_type": "panel",
+            "name": "How To Read This Page",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-landing-notes",
+            "name": "How To Read This Page",
+            "description": "Meaning and provenance of the landing figures.",
+            "view": "tap_web/panels/text_panel.html",
+            "config": {
+              "text": "Every figure is computed from the live grid when the page loads; retired nodes and edges are not counted. Nodes and node types come from an Administrivia module search (Gryphon cannot yet count across every node type, tap#1418); everything else is a Gryphon search. Charts show every type that has at least one entity, so a type with none has no bar. Most-referenced counts inbound edges only. Writers and the batch cards count GRIFT batches by their source and status: failed needs action, open is a write in flight or never sealed. Activity over time is not shown yet (tap#1419). Rows link to the object page; the full batch list is at /administrivia/batches."
             }
           }
         },
@@ -146,13 +726,101 @@
             "layout": {
               "columns": {
                 "col-1": {
-                  "width": "1fr",
+                  "width": "compact",
+                  "band": 1,
                   "rows": {
                     "row-1": {
-                      "panel-id": "graph"
-                    },
-                    "row-2": {
                       "panel-id": "nodes"
+                    }
+                  }
+                },
+                "col-2": {
+                  "width": "compact",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "node-types"
+                    }
+                  }
+                },
+                "col-3": {
+                  "width": "compact",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "edges"
+                    }
+                  }
+                },
+                "col-4": {
+                  "width": "auto",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "last-write"
+                    }
+                  }
+                },
+                "col-5": {
+                  "width": "auto",
+                  "band": 1,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "batches"
+                    }
+                  }
+                },
+                "col-6": {
+                  "width": "6fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "node-type-chart"
+                    }
+                  }
+                },
+                "col-7": {
+                  "width": "6fr",
+                  "band": 2,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "edge-type-chart"
+                    }
+                  }
+                },
+                "col-8": {
+                  "width": "6fr",
+                  "band": 3,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "most-referenced"
+                    }
+                  }
+                },
+                "col-9": {
+                  "width": "6fr",
+                  "band": 3,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "writers"
+                    }
+                  }
+                },
+                "col-10": {
+                  "width": "12fr",
+                  "band": 4,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "shapes"
+                    }
+                  }
+                },
+                "col-11": {
+                  "width": "12fr",
+                  "band": 5,
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "notes"
                     }
                   }
                 }
@@ -165,96 +833,154 @@
       "edges": [
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e783782974b4",
+            "entity_id": "01a22841-3176-77c4-a8b8-43d2c9a03eb0",
             "entity_type": "edge",
             "name": "USES_SEARCH",
             "dimensions": {}
           },
           "edge": {
-            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e77e9fc402ae",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e77c78c39c18",
-            "edge_type": "USES_SEARCH",
-            "properties": {
-              "search-id": "main"
-            }
-          }
-        },
-        {
-          "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e784754fec94",
-            "entity_type": "edge",
-            "name": "USES_SEARCH",
-            "dimensions": {}
-          },
-          "edge": {
-            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e77e9fc402ae",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e77d65cd238d",
-            "edge_type": "USES_SEARCH",
-            "properties": {
-              "search-id": "edges"
-            }
-          }
-        },
-        {
-          "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e78540859235",
-            "entity_type": "edge",
-            "name": "USES_LAYOUT",
-            "dimensions": {}
-          },
-          "edge": {
-            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e77fa29d8d65",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e77e9fc402ae",
-            "edge_type": "USES_LAYOUT",
-            "properties": {
-              "layout-id": "default"
-            }
-          }
-        },
-        {
-          "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e786cd8d9efc",
-            "entity_type": "edge",
-            "name": "USES_SEARCH",
-            "dimensions": {}
-          },
-          "edge": {
-            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7806fa99ee8",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e77c78c39c18",
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43d13c7b0aef",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43c8f1ea0183",
             "edge_type": "USES_SEARCH",
             "properties": {}
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e787df4f6a95",
+            "entity_id": "01a22841-3176-77c4-a8b8-43d4f00c4c16",
             "entity_type": "edge",
-            "name": "USES_PANEL",
+            "name": "USES_SEARCH",
             "dimensions": {}
           },
           "edge": {
-            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e77fa29d8d65",
-            "edge_type": "USES_PANEL",
-            "properties": {
-              "hotlink": {
-                "model": "page",
-                "spec": "page-panels",
-                "value": "graph"
-              }
-            }
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43d3e023e116",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43c8f1ea0183",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
           }
         },
         {
           "entity": {
-            "entity_id": "019dd143-3e8f-73e4-b0fa-e7884d49fd9b",
+            "entity_id": "01a22841-3176-77c4-a8b8-43d6db81bb4c",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43d56264248e",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43ca5aba86fb",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43d809f5f5de",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43d7cea26324",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43cbfe516896",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43dac36bd3dd",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43d951373a92",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43ccaefd5361",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43dc811f4f13",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43dbfee7ec68",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43c92c55ff68",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43def8b828b6",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43dd08eddc61",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43cd69a8487b",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e08eb3a40a",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43df710ad1e8",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43cea850b02f",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e20939d17b",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43e1f9871734",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43cf008e5e7b",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e497eedb86",
+            "entity_type": "edge",
+            "name": "USES_SEARCH",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22841-3176-77c4-a8b8-43e38b498ed8",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d0f384e0e9",
+            "edge_type": "USES_SEARCH",
+            "properties": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e6f3cd6987",
             "entity_type": "edge",
             "name": "USES_PANEL",
             "dimensions": {}
           },
           "edge": {
             "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
-            "to_entity_id": "019dd143-3e8f-73e4-b0fa-e7806fa99ee8",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d13c7b0aef",
             "edge_type": "USES_PANEL",
             "properties": {
               "hotlink": {
@@ -264,8 +990,271 @@
               }
             }
           }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e7adc65a20",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d3e023e116",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "node-types"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e81161cc28",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d56264248e",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "edges"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43e9a4fec3b4",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d951373a92",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "last-write"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ea1876755e",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43d7cea26324",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "batches"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ebf9786b69",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43dbfee7ec68",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "node-type-chart"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ec7d7de303",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43dd08eddc61",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "edge-type-chart"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ed2283b389",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43df710ad1e8",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "most-referenced"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43eeaeee4361",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43e1f9871734",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "writers"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43ef487a4b34",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43e38b498ed8",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "shapes"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22841-3176-77c4-a8b8-43f0db19ea12",
+            "entity_type": "edge",
+            "name": "USES_PANEL",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "019dd143-3e8f-73e4-b0fa-e7812270b36d",
+            "to_entity_id": "01a22841-3176-77c4-a8b8-43e5de579518",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "notes"
+              }
+            }
+          }
         }
-      ]
+      ],
+      "deletes": {
+        "on_missing": "ignore",
+        "on_tombstoned": "ignore",
+        "edges": [
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e783782974b4",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e784754fec94",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e78540859235",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e786cd8d9efc",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e787df4f6a95",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e7884d49fd9b",
+            "entity_type": "edge",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          }
+        ],
+        "nodes": [
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e77c78c39c18",
+            "entity_type": "search",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e77d65cd238d",
+            "entity_type": "search",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e77e9fc402ae",
+            "entity_type": "layout",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e77fa29d8d65",
+            "entity_type": "panel",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          },
+          {
+            "entity_id": "019dd143-3e8f-73e4-b0fa-e7806fa99ee8",
+            "entity_type": "panel",
+            "reason": "Administrivia v0.4.0 replaces the grid-overview graph and the all-entities table with the landing dashboard (owner ruling 2026-11-29 (cares-config Q27))."
+          }
+        ]
+      }
     }
   ]
 }
