@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.3.0...v0.3.1) (2026-11-29)
+
+
+### Features
+
+* administrator's dashboard on the /administrivia landing ([d4d792b](https://github.com/unified-systems-com/administrivia-tap/commit/d4d792b7b570e996177648066470575a075dbcc7))
+* administrator's dashboard on the /administrivia landing ([1c3523d](https://github.com/unified-systems-com/administrivia-tap/commit/1c3523dedc35a700b9e6dbb68ad614104e1ba2d4))
+* list the emitters a plugin ships on its detail page ([39399e4](https://github.com/unified-systems-com/administrivia-tap/commit/39399e4101887d8e652a9aa8805acd6838c73c97))
+* list the emitters a plugin ships on its detail page ([8d4833f](https://github.com/unified-systems-com/administrivia-tap/commit/8d4833fcd8c05678ec0bf30f3f240e59cb1a13db))
+
+
+### Bug Fixes
+
+* **spec:** give the emitters-listed criterion its own ACID ([28d080f](https://github.com/unified-systems-com/administrivia-tap/commit/28d080f233eda99849f424359afac35a50fcb579))
+
 ## [0.3.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.2.4...v0.3.0) (2026-11-29)
 
 

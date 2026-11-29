@@ -24,7 +24,7 @@ jobs:
       contents: read
       id-token: write
       attestations: write
-    # Pinned to tap v0.6.2 (c89df06d), with the manifest floor; move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@c89df06d0f9978e6377743a15c3e386d222106fc
+    # Pinned to tap v0.6.3 (cb08e4dc), with the manifest floor; move it with the floor.
+    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@cb08e4dc1de4385eb07c7af41bb66cc5cf00458f
     with:
       plugin_slug: administrivia
