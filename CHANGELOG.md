@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.2.4...v0.3.0) (2026-11-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires TAP >= 0.6.0. The restamped GRIFT headers are refused by older cores' schemas, and 0.6.0 refuses the old ones.
+
+### Features
+
+* restamp GRIFT documents at the TAP 0.6.0 record floors ([79484a2](https://github.com/unified-systems-com/administrivia-tap/commit/79484a24832c18954801beb064c5790faf698499))
+
 ## [0.2.4](https://github.com/unified-systems-com/administrivia-tap/compare/v0.2.3...v0.2.4) (2026-11-25)
 
 

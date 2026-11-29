@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.2.4" # x-release-please-version
+plugin_version = "0.3.0" # x-release-please-version
 requires_tap = ">=0.6.0"  # 0.6.0 resets every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
 slug = "administrivia"
 name = "Administrivia"
@@ -18,4 +18,4 @@ plugin-detail-page = "grift/plugin-detail-page.grift.json"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "7c816b2c81bd7e59abc4430535bf136bd4a452a744cdeacfe2be3dcdf8db7a02"
+sha256 = "035fb373b3673943398932e94b3e35e0acc8199dece4e6cf1cbb8ed69c9fadbe"
