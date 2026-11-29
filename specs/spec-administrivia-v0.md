@@ -30,6 +30,15 @@ This keeps subsystem requirements close to the models and services they govern w
 | req-administrivia-v0-plugin-detail-page | [Per-Plugin Detail Page](#per-plugin-detail-page) | Implemented | A routable detail page for one installed plugin |
 | req-administrivia-v0-plugin-detail-panel | [Plugin Detail Panel](#plugin-detail-panel) | Implemented | Panel type rendering one plugin's identity, surfaces, dependencies and activity |
 | req-administrivia-v0-plugin-taxonomy-panel | [Plugin Taxonomy Panel](#plugin-taxonomy-panel) | Implemented | Panel type drawing the declared type-level graph with a live-count overlay |
+| req-administrivia-v0-landing-page | [Landing Dashboard](#landing-dashboard) | Implemented | `/administrivia` is an administrator's dashboard of the grid built from standard panels and Searches |
+| req-administrivia-v0-landing-retired | [Retired Landing Panels](#retired-landing-panels) | Implemented | The v0.2.0 "show everything" graph and the all-entities table, their Searches and layout are retired by the bundle |
+| req-administrivia-v0-landing-node-counts | [Node Count Searches](#node-count-searches) | Implemented | Module runners for node counts by type and the total, until Gryphon can aggregate an unlabelled scan (tap#1418) |
+| req-administrivia-v0-landing-strip | [Headline Strip](#headline-strip) | Implemented | Nodes, node types, edges, the last write, and batches by status |
+| req-administrivia-v0-landing-distribution | [Type Distributions](#type-distributions) | Implemented | Nodes and edges per type as bar charts; every type with entities, none without |
+| req-administrivia-v0-landing-most-referenced | [Most-Referenced Nodes](#most-referenced-nodes) | Implemented | The ten nodes with the most inbound edges, each linking to its object page |
+| req-administrivia-v0-landing-writers | [Writers](#writers) | Implemented | GRIFT batches per source, stacked by status |
+| req-administrivia-v0-landing-shapes | [Relationship Shapes](#relationship-shapes) | Implemented | Edges grouped by (from type, edge type, to type), paged at 25 |
+| req-administrivia-v0-landing-owner-rulings | [Landing Owner Rulings](#landing-owner-rulings) | Implemented | The numbers and choices the owner made for the landing, recorded where they live |
 
 ### Plugin Scope
 ----
@@ -63,7 +72,7 @@ This index is intentionally not a duplicate specification. It should answer: whe
 
 | Surface | Code Location | Canonical Spec | Route |
 | --- | --- | --- | --- |
-| Administrivia landing/grid overview | `plugins/administrivia/grift/grid-landing.grift.json` | This spec; TAP Web page/panel specs | `/administrivia` |
+| Administrivia landing dashboard | `tap_plugin/administrivia/grift/grid-landing.grift.json`, `tap_plugin/administrivia/searches/node_counts.py` | This spec (`req-administrivia-v0-landing-*`); TAP Web page/panel specs | `/administrivia` |
 | CARES homepage (collectors table) | `plugins/administrivia/tap_cares/panels/collector_table/`, `plugins/administrivia/grift/cares-administrivia.grift.json` | `tap_cares/specs/spec-tap-cares-administrivia.md` | `/administrivia/cares` |
 | CARES collector detail | `plugins/administrivia/tap_cares/panels/collector_detail/`, `plugins/administrivia/grift/cares-administrivia.grift.json` | `tap_cares/specs/spec-tap-cares-administrivia.md` | `/administrivia/cares/collector?entity_id=<uuid>` |
 | CARES run detail (per-run deep dive) | `plugins/administrivia/tap_cares/panels/run_detail/`, `plugins/administrivia/grift/cares-administrivia.grift.json` | `tap_cares/specs/spec-tap-cares-administrivia.md` | `/administrivia/cares/run?entity_id=<job_uuid>` |
@@ -452,6 +461,177 @@ stops being readable in a 620px box.
 | req-administrivia-v0-plugin-taxonomy-panel-11 | Reachable Way Out | Implemented | An exit control lives inside the fullscreened element, is revealed only in full screen, and names the Escape key. | |
 | req-administrivia-v0-plugin-taxonomy-panel-12 | Unsupported Means Absent | Implemented | The control stays hidden where the Fullscreen API is unavailable rather than offering an action it cannot perform. | |
 
+### Landing Dashboard
+----
+RID: `req-administrivia-v0-landing-page`
+
+Status: `Implemented`
+
+**Job.** An administrator opens `/administrivia` to see what is in the grid, who is writing to it, and whether
+anything looks wrong, then goes to the batch, plugin, CARES or object page to act. It is a board, not a profile.
+
+The page replaces the v0.2.0 landing (a whole-grid Cytoscape graph over an all-entities table), which drew
+every node and could not answer any of those questions on a real grid. Everything on it is data: standard
+`stat-cards`, `chart` and `table` panels bound by `USES_SEARCH` to Searches in `grid-landing.grift.json`. The
+only code is the two node-count runners (`req-administrivia-v0-landing-node-counts`).
+
+#### Design
+- Layout, top to bottom (page bands): the headline strip; nodes by type beside edges by type; the most-referenced
+  nodes beside the writers; relationship shapes full width; a text panel saying how the figures are read.
+- Loud element: an `open` batch card (warn) or a `failed` one (bad), only when one exists.
+- Every figure is computed from the live grid at render; retired nodes and edges are never counted.
+- Known gaps: the standard panels carry no per-panel meaning line, so the page explains itself in one text panel
+  at the foot. Activity over time is absent because Gryphon has no date bucketing (unified-systems-com/tap#1419,
+  owner ruling 2026-11-29 (cares-config Q27)). Total degree is absent because Gryphon's aggregation rejects an undirected pattern; the most-referenced
+  table counts inbound edges.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-page-1 | Routed And Wired | Implemented | `/administrivia` renders; every layout slot has exactly one `USES_PANEL` edge naming it; every panel except the notes reads a Search; every panel renders data through the panel endpoint. | `test_landing_dashboard.py` |
+
+### Retired Landing Panels
+----
+RID: `req-administrivia-v0-landing-retired`
+
+Status: `Implemented`
+
+The v0.2.0 landing entities are retired by the landing bundle's own `deletes` section (`req-grift-import-deletes`):
+the "Grid Overview" graph panel and its layout, the "All Entities" table panel, the "All Grid Entities" and "All
+Grid Edges" Searches, and the six edges between them and the page. `on_missing: ignore` lets a fresh grid, which
+never held them, import the same bundle. The v0.2.0 landing had no requirement rows of its own (only the hosted
+surface index entry, now updated), so no requirement is retired with it. owner ruling 2026-11-29 (cares-config Q27).
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-retired-1 | Gone From The Bundle | Implemented | The bundle upserts none of the retired entities, no `tap_viz` graph panel, no layout and no `orm` Search. | |
+| req-administrivia-v0-landing-retired-2 | Retired On Import | Implemented | Each retired id is listed in `deletes` with a reason; a grid holding one has it tombstoned by the import. | |
+
+### Node Count Searches
+----
+RID: `req-administrivia-v0-landing-node-counts`
+
+Status: `Implemented`
+
+`WORKAROUND(unified-systems-com/tap#1418)`. Gryphon rejects an aggregate over an unlabelled node scan, so
+`MATCH (n) RETURN n.entity_type, COUNT(n)` cannot be written, and one labelled query per type would hardcode the
+type list. Two `module` runners in `tap_plugin/administrivia/searches/node_counts.py` (registered in the manifest's
+`[searches]`) read what Gryphon's own labelless scan reads: the spine under `read_scope.DEFAULT_SCOPE` on the
+caller's `db_alias`, restricted to registered node types. The owner chose the runner over building the capability
+first (owner ruling 2026-11-29 (cares-config Q27), `req-grid-search-canonical-read-2`). When tap#1418 lands both Searches become Gryphon and the module
+is deleted.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-node-counts-1 | Counts By Type | Implemented | `node-type-counts` returns one row (`entity_type`, `nodes`) per node type with at least one live node, largest first; edges and retired nodes are not counted; a type with none has no row, by the grouping itself. | |
+| req-administrivia-v0-landing-node-counts-2 | Totals Agree | Implemented | `node-totals` returns one row (`nodes`, `node_types`) computed from the same grouped read. | |
+| req-administrivia-v0-landing-node-counts-3 | Gap Recorded Beside The Search | Implemented | Each module Search's description names the missing Gryphon capability and tap#1418 (`req-grid-search-canonical-read-3`). | |
+
+### Headline Strip
+----
+RID: `req-administrivia-v0-landing-strip`
+
+Status: `Implemented`
+
+Stat cards: **Nodes** and **Node types** (`node-totals`), **Edges** (`MATCH (a)-[e]->(b) RETURN COUNT(e)`), **Last
+write** (the newest batch's age, source and name; `LIMIT 1` is the question, not a cap), and **Batches** one card
+per status present (`failed` bad, `open` warn, `closed` neutral). Why: size and freshness at a glance; a last write
+days old means imports and collectors have stopped; a failed or unsealed batch is the alarm.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-strip-1 | Figures Render | Implemented | Each card renders its figure from its Search; the last write carries the instant for viewer-local age. | |
+
+### Type Distributions
+----
+RID: `req-administrivia-v0-landing-distribution`
+
+Status: `Implemented`
+
+Two horizontal bar charts: live nodes per node type (`node-type-counts`) and live edges per edge type
+(`MATCH (a)-[e]->(b) RETURN e.data.edge_type AS edge_type, COUNT(e) AS edges ORDER BY edges DESC`). Every type
+that has at least one entity is drawn and no other: no top-N, no zero bars, and the exclusion is the query's
+grouping, never a display filter (owner ruling 2026-11-29 (cares-config Q27)). Why: what this instance actually models, and a type that exploded or
+vanished after a load.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-distribution-1 | Every Type With Entities | Implemented | Each chart's dataset holds one entry per type with a positive count and no entry with zero; neither chart sets `limit`. | |
+
+### Most-Referenced Nodes
+----
+RID: `req-administrivia-v0-landing-most-referenced`
+
+Status: `Implemented`
+
+A table of the ten nodes with the most inbound edges (`MATCH (n)<-[e]-(m) … ORDER BY inbound DESC LIMIT 10`;
+ten is owner ruling 2026-11-29 (cares-config Q27)). Each row links to `/object/<type>/node--<id>/`. Why: hubs. An unexpected hub is usually a bad join or
+a collector mis-keying a parent.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-most-referenced-1 | Rows Link | Implemented | The table renders projection rows, and each row's URL is the node's object page. | |
+
+### Writers
+----
+RID: `req-administrivia-v0-landing-writers`
+
+Status: `Implemented`
+
+GRIFT batches per batch source, stacked by status (`series_by`), from
+`MATCH (b:batch) RETURN b.data.source, b.data.status, COUNT(b)`. Why: which plugin or collector writes this grid,
+and whose batches fail or are left open.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-writers-1 | Sources Stacked By Status | Implemented | The chart's dataset has one entry per source and one dimension per status present. | |
+
+### Relationship Shapes
+----
+RID: `req-administrivia-v0-landing-shapes`
+
+Status: `Implemented`
+
+A table of live edges grouped by (from type, edge type, to type), largest first: the schema this grid actually
+uses. Every shape is returned; the table pages at 25 (owner ruling 2026-11-29 (cares-config Q27)) with a quick filter. Why: whether collectors link what
+they should.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-shapes-1 | Shapes As Rows | Implemented | The table renders projection rows of `from_type`, `edge_type`, `to_type`, `edges`. | |
+
+### Landing Owner Rulings
+----
+RID: `req-administrivia-v0-landing-owner-rulings`
+
+Status: `Implemented`
+
+owner ruling 2026-11-29 (cares-config Q27): (a) the six-panel layout and the removals; (b) a module Search runner for node counts by type and the
+total, tagged `WORKAROUND(unified-systems-com/tap#1418)`; (c) activity over time left off (tap#1419); (d) ten
+rows in the most-referenced table; (e) every type in the bar charts with no top-N, and only types that have
+entities, made explicit in the queries and the runner; (f) relationship shapes paged at 25.
+
+#### Acceptance Criteria
+
+| ACID | Title | Status | Description | Notes |
+| --- | --- | :---: | --- | --- |
+| req-administrivia-v0-landing-owner-rulings-1 | Numbers Live In The Bundle | Implemented | `LIMIT 10`, `default_page_size: 25` and the absence of a chart `limit` are asserted against the shipped bundle. | |
+
 ## Out Of Scope (v0)
 
 - Writing anything. Every Administrivia plugin surface described here is read-only; nothing mutates
@@ -467,7 +647,8 @@ stops being readable in a 620px box.
 
 - Define a first-class Administrivia navigation menu once `tap_web` navigation behavior stabilizes.
 - Decide whether Administrivia should own shared UI primitives such as status badges, empty states, and run-history tables.
-- Consider an Administrivia landing page that groups hosted surfaces by subsystem and health state.
+- Consider grouping hosted surfaces by subsystem and health state on the landing.
+- Activity over time on the landing once Gryphon buckets dates (tap#1419); node counts in Gryphon once tap#1418 lands.
 - Draw the instance-wide taxonomy: every installed plugin's types in one graph, plugin membership as
   the grouping. The per-plugin panel is the tractable first half of that picture.
 - Let a taxonomy node navigate: a click on a node type opens a filtered list of its instances.
