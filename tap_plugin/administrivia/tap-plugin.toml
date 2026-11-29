@@ -15,6 +15,12 @@ batches-list-page = "grift/batches-list-page.grift.json"
 plugins-page = "grift/plugins-page.grift.json"
 plugin-detail-page = "grift/plugin-detail-page.grift.json"
 
+[searches]
+# WORKAROUND(unified-systems-com/tap#1418): node counts across every type, until Gryphon aggregates
+# over an unlabelled node scan (req-administrivia-v0-landing-node-counts).
+node-type-counts = "tap_plugin.administrivia.searches.node_counts.node_type_counts"
+node-totals = "tap_plugin.administrivia.searches.node_counts.node_totals"
+
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
