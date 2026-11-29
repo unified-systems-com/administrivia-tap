@@ -216,9 +216,13 @@ to be wrong. The panels are presentation only.
    failing the page.
 5. **Live counts** — `Entity` grouped by `entity_type` for node types, `Edge` grouped by
    `edge_type` for edge types.
-6. **Activity** — `tap_cares.models.Collector` rows whose `collector_registry` is scoped to the
-   plugin slug, each with its most recent `CollectionJob`; and recent `tap_grid.models.Batch` rows
-   whose `source` is `plugins.<slug>`.
+6. **Activity** — what the plugin ships, both halves: `tap_cares.models.Collector` rows whose
+   `collector_registry` is scoped to the plugin slug, each with its most recent `CollectionJob`, and
+   `tap_cares.models.Emitter` rows whose `emitter_registry` is scoped to it, each with its most recent
+   `EmissionJob` (by `HAS_EMISSION_JOB`) and whether that run was dry; and recent
+   `tap_grid.models.Batch` rows whose `source` is `plugins.<slug>`. Collectors and emitters are read
+   separately, each in the three states: a failed emitter read is *not observable*, never "ships no
+   emitters".
 
 ##### Three states, never two
 
@@ -336,7 +340,10 @@ Sections, in order:
    warning, because an undeclared import is a load-order defect waiting to happen.
 4. **Node types** and **edge types** — one row per declared type: slug, name, kind, and its count in
    one of the three states. Edge-type rows also carry source and target endpoint lists.
-5. **Collectors** — every collector scoped to the plugin, with its last run's status and time.
+5. **Collectors** and **Emitters** — every collector, and every emitter, scoped to the plugin, each
+   with its last run's status, time and run count; an emitter card is labelled "emitter" and says
+   when its last run was dry. Emitters have no Administrivia page yet (the emitter table is Backlog,
+   `req-tap-cares-v0-emitter-14`), so an emitter's name is not a link.
 6. **Recent batches** — the most recent batches whose `source` is `plugins.<slug>`, with status and
    start time.
 7. **GRIFT bundles** and **boot records** declared in the manifest.
@@ -376,6 +383,7 @@ hover) rather than searched invisibly.
 | req-administrivia-v0-plugin-detail-panel-9 | Per-Table Filter | Implemented | The node-type and edge-type tables each narrow by text as the reader types, independently of each other. | |
 | req-administrivia-v0-plugin-detail-panel-10 | Filter States Its Result | Implemented | A live "N of M shown" count and an explicit empty row mean a filter matching nothing is a stated state, not a blank table. | |
 | req-administrivia-v0-plugin-detail-panel-11 | Filter Matches What Is Shown | Implemented | Each row's searchable text is derived from what that row displays; the filter never matches on text the reader cannot see. | |
+| req-administrivia-v0-plugin-detail-panel-12 | Emitters Listed | In Development | Every emitter scoped to the plugin renders in its own Emitters section, labelled "emitter", with its last run's status and run count; a plugin with none reads "Ships no emitters"; a failed emitter read renders *not observable*. | Owner, 2026-11-29: the plugin view listed only collectors among what a plugin ships. |
 
 ### Plugin Taxonomy Panel
 ----

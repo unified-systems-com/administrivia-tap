@@ -266,6 +266,33 @@ meets first without this template knowing the graph exists.
         {% endif %}
     </section>
 
+    {# ---------------- Emitters (what it sends out; req-administrivia-v0-plugin-detail-panel) ---------------- #}
+    <section class="tap-pd__section">
+        <h3 class="tap-pd__h">Emitters {% if not facts.unobservable.emitters %}<span class="tap-pd__n">{{ emitters|length }}</span>{% else %}<span class="tap-pd__n tap-pd__n--unknown" title="not observable">?</span>{% endif %}</h3>
+        {% if facts.unobservable.emitters %}
+        {% include "administrivia/partials/unobservable.html" with reason=facts.unobservable.emitters noun="Emitters" %}
+        {% elif emitters %}
+        <ul class="tap-pd__cards">
+            {% for e in emitters %}
+            <li class="tap-pd__card">
+                {% comment %}No emitter page exists yet (the emitter table is Backlog, req-tap-cares-v0-emitter-14), so the name is not a link.{% endcomment %}
+                <span class="tap-pd__card-title tap-pd__card-title--plain">{{ e.name }} <span class="tap-pd__kind">emitter</span></span>
+                <code class="tap-pd__card-key">{{ e.registry_key }}</code>
+                <div class="tap-pd__card-foot">
+                    <span class="tap-pill tap-pill--{% if not e.runs_observable %}warn{% elif e.last_status == 'complete' %}ok{% elif e.last_status == 'failed' or e.last_status == 'abandoned' %}err{% else %}neutral{% endif %}"
+                          {% if e.runs_reason %}title="{{ e.runs_reason }}"{% endif %}>{{ e.last_status_label }}</span>
+                    {% if e.last_status and e.last_dry_run %}<span class="tap-pd__when" title="The last run did not send: its configuration was unarmed or its arming was stale">dry run</span>{% endif %}
+                    {% if e.last_run_at %}<span class="tap-pd__when">{{ e.last_run_at|tap_localtime }}</span>{% endif %}
+                    {% if e.runs_observable %}<span class="tap-pd__runs">{{ e.run_count }} run{{ e.run_count|pluralize }}</span>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="tap-pd__empty">Ships no emitters — this plugin sends nothing out of TAP.</p>
+        {% endif %}
+    </section>
+
     {# ---------------- Recent batches ---------------- #}
     <section class="tap-pd__section">
         <h3 class="tap-pd__h">Recent batches</h3>
