@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.2.4" # x-release-please-version
+plugin_version = "0.3.0" # x-release-please-version
 requires_tap = ">=0.6.0"  # 0.6.0 resets every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
 slug = "administrivia"
 name = "Administrivia"
