@@ -18,8 +18,8 @@ Where each fact comes from:
   discovery verb. The topology lives ONLY in the in-process constraints registry the plugin
   loader wrote: `EntityType` has no sources/targets column and this module adds none.
 - live counts — `Entity` grouped by `entity_type`, `Edge` grouped by `edge_type`.
-- activity — `tap_cares` collectors scoped to the plugin, and `tap_grid` batches whose
-  `source` is `plugins.<slug>`.
+- activity — the `tap_cares` collectors and emitters scoped to the plugin (what it ships:
+  ingest in, send out), and `tap_grid` batches whose `source` is `plugins.<slug>`.
 
 THREE STATES, NEVER TWO. Every count and every endpoint list is `observed` (a number),
 `never_observed` (registered, nothing has ever used it) or `not_observable` (declared but
@@ -83,8 +83,10 @@ MANIFEST_UNAVAILABLE = (
 )
 CATALOG_UNREADABLE = "the type catalog could not be read, so registration could not be checked"
 COLLECTORS_UNREADABLE = "the collector read failed, so whether this plugin ships collectors is unknown"
+EMITTERS_UNREADABLE = "the emitter read failed, so whether this plugin ships emitters is unknown"
 BATCHES_UNREADABLE = "the batch read failed, so this plugin's produced batches are unknown"
 RUNS_UNREADABLE = "this collector's run history could not be read"
+EMISSION_RUNS_UNREADABLE = "this emitter's run history could not be read"
 
 
 # How many batches the detail page shows. A plugin with a busy collector produces
@@ -215,6 +217,28 @@ class CollectorFact:
 
 
 @dataclass(frozen=True)
+class EmitterFact:
+    """One emitter the plugin ships, with its most recent run (req-administrivia-v0-plugin-detail-panel).
+
+    The twin of `CollectorFact` for the outbound half of what a plugin ships. A run is an
+    `EmissionJob` reached by `HAS_EMISSION_JOB` (req-tap-cares-v0-emitter-2); `dry_run` says
+    whether that run actually sent, because an unarmed or stale configuration runs dry.
+    """
+
+    entity_id: str
+    name: str
+    registry_key: str
+    local_key: str
+    last_status: str
+    last_status_label: str
+    last_run_at: Any
+    last_dry_run: bool
+    run_count: int
+    runs_observable: bool = True
+    runs_reason: str = ""
+
+
+@dataclass(frozen=True)
 class BatchFact:
     entity_id: str
     name: str
@@ -235,6 +259,7 @@ class PluginFacts:
     node_types: list[TypeFact] = field(default_factory=list)
     edge_types: list[TypeFact] = field(default_factory=list)
     collectors: list[CollectorFact] = field(default_factory=list)
+    emitters: list[EmitterFact] = field(default_factory=list)
     batches: list[BatchFact] = field(default_factory=list)
     grift_bundles: list[dict[str, str]] = field(default_factory=list)
     boot_records: list[dict[str, str]] = field(default_factory=list)
@@ -244,7 +269,7 @@ class PluginFacts:
     manifest_available: bool = False
     # section key -> why it could not be read. A key present here means the section's list is
     # EMPTY BECAUSE WE COULD NOT LOOK, and the surface must say so instead of rendering an
-    # empty state. Keys: "types", "grift", "boot_records", "collectors", "batches".
+    # empty state. Keys: "types", "grift", "boot_records", "collectors", "emitters", "batches".
     # (Templates read this as `facts.unobservable.<key>`.)
     unobservable: dict[str, str] = field(default_factory=dict)
 
@@ -457,6 +482,79 @@ def _collectors_for(slug: str) -> tuple[list[CollectorFact], str]:
     return facts, ""
 
 
+def _emitters_for(slug: str) -> tuple[list[EmitterFact], str]:
+    """Emitters whose registry key is scoped to this plugin, by name; the twin of `_collectors_for`.
+
+    `Emitter.emitter_registry` is `<scope>:<key>` with the plugin slug as scope
+    (`register_emitter`, req-tap-cares-v0-emitter-4), so the prefix is the ownership test. A
+    failed read returns its reason, so the surface says "not observable" rather than "ships no
+    emitters".
+    """
+    from django.db.models import F
+
+    from tap_cares.models import EmissionJob, Emitter
+    from tap_grid.models import Edge
+
+    try:
+        emitters = list(Emitter.objects.filter(emitter_registry__startswith=f"{slug}:").order_by("name"))
+    except Exception:
+        logger.exception("[e6a1] emitter lookup failed for plugin %s", slug)
+        return [], EMITTERS_UNREADABLE
+
+    facts: list[EmitterFact] = []
+    for e in emitters:
+        registry_key = e.emitter_registry
+        local_key = registry_key.split(":", 1)[1] if ":" in registry_key else registry_key
+        runs_ok = True
+        job_ids: list[Any] = []
+        latest = None
+        try:
+            job_ids = list(
+                Edge.objects.filter(from_entity_id=e.entity_id, edge_type="HAS_EMISSION_JOB").values_list(
+                    "to_entity_id", flat=True
+                )
+            )
+            if job_ids:
+                latest = (
+                    EmissionJob.objects.filter(entity_id__in=job_ids)
+                    .order_by(F("started_at").desc(nulls_last=True), "-entity_id")
+                    .first()
+                )
+        except Exception:
+            logger.exception("[e6a2] run history read failed for emitter %s", e.entity_id)
+            runs_ok = False
+        facts.append(
+            EmitterFact(
+                entity_id=str(e.entity_id),
+                name=e.name,
+                registry_key=registry_key,
+                local_key=local_key,
+                last_status=latest.status if latest else "",
+                last_status_label=(
+                    latest.get_status_display()
+                    if latest
+                    else ("never run" if runs_ok else "run history not observable")
+                ),
+                last_run_at=(latest.finished_at or latest.started_at) if latest else None,
+                last_dry_run=bool(latest.dry_run) if latest else False,
+                run_count=len(job_ids),
+                runs_observable=runs_ok,
+                runs_reason="" if runs_ok else EMISSION_RUNS_UNREADABLE,
+            )
+        )
+    return facts, ""
+
+
+def _read_components(facts: PluginFacts, slug: str) -> None:
+    """What the plugin ships, both halves: its collectors and its emitters, each with its own state."""
+    facts.collectors, collectors_reason = _collectors_for(slug)
+    if collectors_reason:
+        facts.unobservable["collectors"] = collectors_reason
+    facts.emitters, emitters_reason = _emitters_for(slug)
+    if emitters_reason:
+        facts.unobservable["emitters"] = emitters_reason
+
+
 def batch_source_filter(slug: str) -> Any:
     """Q object matching every `Batch.source` string convention that names this plugin.
 
@@ -566,9 +664,7 @@ def build_plugin_facts(slug: str) -> PluginFacts:
             facts.unobservable[key] = MANIFEST_UNAVAILABLE
         # Identity, provenance and activity do not come from the manifest, so they stay
         # readable: a section that cannot be read says so while the rest of the page renders.
-        facts.collectors, collectors_reason = _collectors_for(slug)
-        if collectors_reason:
-            facts.unobservable["collectors"] = collectors_reason
+        _read_components(facts, slug)
         facts.batches, batches_reason = _batches_for(slug)
         if batches_reason:
             facts.unobservable["batches"] = batches_reason
@@ -651,9 +747,7 @@ def build_plugin_facts(slug: str) -> PluginFacts:
         )
     facts.edge_types = edge_facts
 
-    facts.collectors, collectors_reason = _collectors_for(slug)
-    if collectors_reason:
-        facts.unobservable["collectors"] = collectors_reason
+    _read_components(facts, slug)
     facts.batches, batches_reason = _batches_for(slug)
     if batches_reason:
         facts.unobservable["batches"] = batches_reason

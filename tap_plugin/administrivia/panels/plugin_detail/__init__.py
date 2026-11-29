@@ -3,7 +3,7 @@
 A row in the installed-plugins table used to be a dead end. This is the other end of that
 link: identity and provenance, declared-vs-loaded surfaces with the gap made visible, both
 dependency directions, the node and edge types the plugin declares with their live counts,
-its collectors, the batches it has produced, its GRIFT bundles and boot records.
+its collectors and emitters, the batches it has produced, its GRIFT bundles and boot records.
 
 The panel is PRESENTATION ONLY. Every fact comes from `plugin_facts.build_plugin_facts()`,
 which is also what the taxonomy panel reads — one derivation, so the two views of the same
@@ -132,6 +132,7 @@ _EMPTY: dict[str, Any] = {
     "node_types": [],
     "edge_types": [],
     "collectors": [],
+    "emitters": [],
     "batches": [],
     "grift_bundles": [],
     "boot_records": [],
@@ -202,6 +203,7 @@ class PluginDetailPanelType:
             "node_types": facts.node_types,
             "edge_types": facts.edge_types,
             "collectors": facts.collectors,
+            "emitters": facts.emitters,
             "batches": facts.batches,
             "grift_bundles": facts.grift_bundles,
             "boot_records": facts.boot_records,
