@@ -1,0 +1,295 @@
+{
+  "metadata": {
+    "grift_version": "1",
+    "spine_version": 2,
+    "type_versions": {
+      "USES_PANEL": 1,
+      "batch": 2,
+      "page": 1,
+      "panel": 1
+    }
+  },
+  "_reserved": {},
+  "batches": [
+    {
+      "batch_entity": {
+        "entity_id": "01a22827-292d-7448-9650-5ee6a74fe066",
+        "entity_type": "batch",
+        "name": "Administrivia CARES Run Configurations v0.4.0",
+        "dimensions": {}
+      },
+      "batch_node": {
+        "source": "plugins.administrivia",
+        "name": "Administrivia CARES Run Configurations v0.4.0",
+        "description": "Seeds the CARES run-configuration surfaces: the list at /administrivia/cares/configurations, the configuration page at /administrivia/cares/configuration, and the edit and create pages at /administrivia/cares/configuration/edit and /new, which host tap_cares's generic typed editor. Implements req-tap-cares-runconfig-web-1, -2, -5 and -6 (tap_cares/specs/spec-tap-cares-run-configuration.md) through req-tap-cares-administrivia-configuration-* (spec-tap-cares-administrivia.md)."
+      },
+      "nodes": [
+        {
+          "entity": {
+            "entity_id": "01a22827-297e-7fa7-9d2a-8283be31c76d",
+            "entity_type": "panel",
+            "name": "CARES Run Configurations",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-cares-run-configuration-list",
+            "name": "CARES Run Configurations",
+            "view": "administrivia/panels/run_configuration_list.html",
+            "editor_view": "",
+            "config": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-29d1-7cf7-8731-6db70156b942",
+            "entity_type": "page",
+            "name": "CARES Run Configurations",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "CARES Run Configurations",
+            "slug": "/administrivia/cares/configurations",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "1fr",
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "list",
+                      "height": "1fr"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2a23-7a8f-9ec9-c7be893ba3e9",
+            "entity_type": "panel",
+            "name": "CARES Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-cares-run-configuration-detail",
+            "name": "CARES Run Configuration",
+            "view": "administrivia/panels/run_configuration_detail.html",
+            "editor_view": "",
+            "config": {}
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2a76-7466-b962-df35925ab58f",
+            "entity_type": "page",
+            "name": "CARES Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "CARES Run Configuration",
+            "slug": "/administrivia/cares/configuration",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "1fr",
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "detail",
+                      "height": "1fr"
+                    }
+                  }
+                }
+              }
+            },
+            "discoverable": false
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2aca-754f-809b-405ba82e8c27",
+            "entity_type": "panel",
+            "name": "CARES Edit Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-cares-run-configuration-edit",
+            "name": "CARES Edit Run Configuration",
+            "view": "administrivia/panels/run_configuration_editor.html",
+            "editor_view": "",
+            "config": {
+              "mode": "edit"
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2b1b-75cb-a73a-fb890f878523",
+            "entity_type": "page",
+            "name": "CARES Edit Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "CARES Edit Run Configuration",
+            "slug": "/administrivia/cares/configuration/edit",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "1fr",
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "editor",
+                      "height": "1fr"
+                    }
+                  }
+                }
+              }
+            },
+            "discoverable": false
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2b70-7748-8aed-f3cc8a30650b",
+            "entity_type": "panel",
+            "name": "CARES New Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "slug": "administrivia-cares-run-configuration-new",
+            "name": "CARES New Run Configuration",
+            "view": "administrivia/panels/run_configuration_editor.html",
+            "editor_view": "",
+            "config": {
+              "mode": "create"
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2bc3-7421-902a-d91ce4fb684d",
+            "entity_type": "page",
+            "name": "CARES New Run Configuration",
+            "dimensions": {
+              "tap.graph": "web"
+            }
+          },
+          "node": {
+            "name": "CARES New Run Configuration",
+            "slug": "/administrivia/cares/configuration/new",
+            "layout": {
+              "columns": {
+                "col-1": {
+                  "width": "1fr",
+                  "rows": {
+                    "row-1": {
+                      "panel-id": "editor",
+                      "height": "1fr"
+                    }
+                  }
+                }
+              }
+            },
+            "discoverable": false
+          }
+        }
+      ],
+      "edges": [
+        {
+          "entity": {
+            "entity_id": "01a22827-2c13-76a3-b933-492877f2df6c",
+            "entity_type": "edge",
+            "name": "CARES Run Configurations Page USES_PANEL list",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22827-29d1-7cf7-8731-6db70156b942",
+            "to_entity_id": "01a22827-297e-7fa7-9d2a-8283be31c76d",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "list"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2c68-7f5f-aad9-046b01dbd999",
+            "entity_type": "edge",
+            "name": "CARES Run Configuration Page USES_PANEL detail",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22827-2a76-7466-b962-df35925ab58f",
+            "to_entity_id": "01a22827-2a23-7a8f-9ec9-c7be893ba3e9",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "detail"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2cbc-7cda-ba6f-303394c3ccc9",
+            "entity_type": "edge",
+            "name": "CARES Edit Run Configuration Page USES_PANEL editor",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22827-2b1b-75cb-a73a-fb890f878523",
+            "to_entity_id": "01a22827-2aca-754f-809b-405ba82e8c27",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "editor"
+              }
+            }
+          }
+        },
+        {
+          "entity": {
+            "entity_id": "01a22827-2d0e-7ac1-9532-62a9ca35e062",
+            "entity_type": "edge",
+            "name": "CARES New Run Configuration Page USES_PANEL editor",
+            "dimensions": {}
+          },
+          "edge": {
+            "from_entity_id": "01a22827-2bc3-7421-902a-d91ce4fb684d",
+            "to_entity_id": "01a22827-2b70-7748-8aed-f3cc8a30650b",
+            "edge_type": "USES_PANEL",
+            "properties": {
+              "hotlink": {
+                "model": "page",
+                "spec": "page-panels",
+                "value": "editor"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from tap_plugin.administrivia.tap_cares.run_configurations import configuration_cells
+
 from tap_cares.models import CollectionJob, CollectionJobStatus, Collector
 from tap_grid.batch import batch_summary, produced_batches
 
@@ -147,6 +149,8 @@ def _build_context(job_entity_id: str) -> dict[str, Any]:
             "duration": _format_duration(job.started_at, job.finished_at),
             "task_result_id": job.task_result_id,
             "summary": job.summary,
+            # The configuration and revision this run used (req-tap-cares-runconfig-web-4).
+            "configuration": configuration_cells([job])[str(job.entity_id)],
         },
         "collector": (
             {
@@ -177,7 +181,11 @@ class RunDetailPanelType:
     slug = "cares_run_detail"
     label = "CARES Run Detail"
     view = "administrivia/panels/run_detail.html"
-    css: ClassVar[list[str]] = ["administrivia/css/cares_run_detail.css", "tap_web/css/batch-card.css"]
+    css: ClassVar[list[str]] = [
+        "administrivia/css/cares_run_detail.css",
+        "administrivia/css/cares_run_configuration.css",
+        "tap_web/css/batch-card.css",
+    ]
     js: ClassVar[list[str]] = []
     editor_view = ""
     config_defaults: ClassVar[dict[str, Any]] = {}

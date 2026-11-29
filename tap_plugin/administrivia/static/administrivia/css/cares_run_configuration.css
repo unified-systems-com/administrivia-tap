@@ -1,0 +1,108 @@
+/* CARES run configuration surfaces (req-tap-cares-runconfig-web): the configuration column on job
+ * tables, the configuration list and page, and the seeded-configuration warning. Palette tokens
+ * only, so the page follows the viewer's theme (spec-web-theme.md). */
+
+/* ----- configuration column on job tables (req-tap-cares-runconfig-web-4) ----- */
+.tap-cares-config-cell { color: rgb(var(--tap-blue-700)); text-decoration: none; font-weight: 600; }
+.tap-cares-config-cell:hover { text-decoration: underline; }
+.tap-cares-config-cell__rev {
+    font-size: 11px;
+    color: rgb(var(--tap-slate-600));
+    font-variant-numeric: tabular-nums;
+}
+
+/* ----- configuration page (req-tap-cares-runconfig-web-1) ----- */
+.tap-panel--cares-run-configuration { padding: 16px 20px; }
+.tap-cares-config__nc-line { margin: 4px 0; font-weight: 600; color: rgb(var(--tap-slate-700)); }
+.tap-cares-config__edit-btn {
+    background: rgb(29 78 216);
+    color: rgb(255 255 255);
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    align-self: flex-start;
+}
+.tap-cares-config__edit-btn:hover { background: rgb(30 64 175); }
+.tap-cares-config__seeded,
+.tap-cares-config__flag {
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 0 0 10px 0;
+    font-size: 13px;
+}
+.tap-cares-config__seeded,
+.tap-cares-config__flag--warn {
+    background: rgb(var(--tap-amber-50));
+    border: 1px solid rgb(var(--tap-amber-400));
+    color: rgb(var(--tap-amber-900));
+}
+.tap-cares-config__flag--err {
+    background: rgb(var(--tap-red-50));
+    border: 1px solid rgb(var(--tap-red-300));
+    color: rgb(var(--tap-red-900));
+}
+.tap-cares-config__problems { margin: 0 0 12px 18px; font-size: 13px; color: rgb(var(--tap-red-900)); }
+.tap-cares-config__kind {
+    display: inline-block;
+    font-size: 11px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: rgb(var(--tap-slate-100));
+    color: rgb(var(--tap-slate-600));
+    margin: 0 4px;
+}
+.tap-cares-config__note { font-size: 12px; color: rgb(var(--tap-slate-600)); }
+.tap-cares-config__settings {
+    background: rgb(var(--tap-slate-50));
+    border: 1px solid rgb(var(--tap-slate-200));
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: rgb(var(--tap-slate-800));
+    overflow-x: auto;
+}
+.tap-cares-config__rev--pinned { background: rgb(var(--tap-blue-50)); }
+
+/* ----- create and edit (req-tap-cares-runconfig-web-2) ----- */
+.tap-cares-config__form { max-width: 48rem; }
+.tap-cares-config__field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px 0; }
+.tap-cares-config__field label { font-size: 12px; font-weight: 600; color: rgb(var(--tap-slate-700)); }
+.tap-cares-config__field input,
+.tap-cares-config__field select,
+.tap-cares-config__field textarea {
+    padding: 6px 8px;
+    border: 1px solid rgb(var(--tap-slate-300));
+    border-radius: 4px;
+    background: rgb(var(--tap-white));
+    color: rgb(var(--tap-slate-800));
+    font-size: 13px;
+}
+.tap-cares-config__field--err input,
+.tap-cares-config__field--err select,
+.tap-cares-config__field--err textarea { border-color: rgb(var(--tap-red-300)); }
+.tap-cares-config__field-error { margin: 0; font-size: 12px; color: rgb(var(--tap-red-900)); }
+.tap-cares-config__actions { display: flex; gap: 12px; align-items: center; }
+.tap-cares-config__save-btn {
+    background: rgb(29 78 216);
+    color: rgb(255 255 255);
+    border: 0;
+    border-radius: 4px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tap-cares-config__save-btn:hover:not(:disabled) { background: rgb(30 64 175); }
+.tap-cares-config__pick { list-style: none; padding: 0; }
+.tap-cares-config__pick li { padding: 6px 0; border-bottom: 1px dashed rgb(var(--tap-slate-200)); }
+
+/* ----- the list (req-tap-cares-runconfig-web-1, -5) ----- */
+.tap-cares-config__streak { font-variant-numeric: tabular-nums; text-align: right; }
+.tap-cares-config__streak--hot { color: rgb(var(--tap-red-800)); font-weight: 700; }
+.tap-cares-config__seeded a { color: inherit; text-decoration: underline; font-weight: 600; }
+
+/* ----- runs pager (owner ruling 2026-11-29, cares-config Q29: 25 rows a page) ----- */
+.tap-cares-config__pager { display: flex; gap: 16px; align-items: center; margin: 8px 0 0 0; font-size: 13px; color: rgb(var(--tap-slate-600)); }
+.tap-cares-config__pager a { color: rgb(var(--tap-blue-700)); }

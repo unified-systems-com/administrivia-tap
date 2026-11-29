@@ -377,3 +377,37 @@
 .tap-cares-pill--running { background: rgb(var(--tap-blue-100)); color: rgb(var(--tap-blue-800)); }
 .tap-cares-pill--neutral { background: rgb(var(--tap-slate-200)); color: rgb(var(--tap-slate-700)); }
 .tap-cares-pill--idle    { background: rgb(var(--tap-slate-100)); color: rgb(var(--tap-slate-600)); }
+
+/* ----- run configurations (req-tap-cares-runconfig-web-3) ----- */
+.tap-cares-detail__run-form { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tap-cares-detail__blocked { font-size: 11px; color: rgb(var(--tap-amber-800)); }
+.tap-cares-detail__run-pick { font-size: 13px; font-weight: 600; color: rgb(var(--tap-blue-700)); }
+.tap-cares-detail__config {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgb(var(--tap-slate-200));
+}
+.tap-cares-detail__config-name { font-weight: 600; color: rgb(var(--tap-blue-700)); text-decoration: none; }
+.tap-cares-detail__config-name:hover { text-decoration: underline; }
+.tap-cares-detail__config-note { font-size: 12px; color: rgb(var(--tap-slate-600)); }
+.tap-cares-detail__config-form { display: inline-block; margin: 0; }
+.tap-cares-detail__config-run-btn {
+    background: rgb(29 78 216);
+    color: rgb(255 255 255);
+    border: 0;
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.tap-cares-detail__config-run-btn:hover:not(:disabled) { background: rgb(30 64 175); }
+.tap-cares-detail__config-run-btn:disabled {
+    background: rgb(var(--tap-slate-300));
+    color: rgb(var(--tap-slate-600));
+    cursor: not-allowed;
+}
+.tap-cares-detail__config-new { display: inline-block; margin-top: 6px; font-size: 12px; color: rgb(var(--tap-blue-700)); }

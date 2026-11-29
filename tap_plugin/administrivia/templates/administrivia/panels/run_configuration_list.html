@@ -1,0 +1,50 @@
+{% load tap_time %}
+<div class="tap-panel tap-panel--cares-collectors tap-panel--cares-run-configurations">
+    {% if not panel.config.hide_header %}{% include "tap_web/panel_header.html" %}{% endif %}
+    {% if list_error %}<div class="tap-cares-collectors__flash tap-cares-collectors__flash--err">{{ list_error }}</div>{% endif %}
+    <p class="tap-cares-config__note">Every run configuration of every collector and emitter. A run refused at its limit counts in neither the failures nor the streak. <a href="{{ create_page }}">+ New configuration</a></p>
+    {% if config_rows %}
+    <div class="tap-cares-collectors__table-wrap">
+        <table class="tap-cares-collectors__table">
+            <thead>
+                <tr>
+                    <th>Component</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Configurability</th>
+                    <th>Schema version</th>
+                    <th>Valid</th>
+                    <th>Last success</th>
+                    <th>Last status</th>
+                    <th>Failure streak</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in config_rows %}
+                <tr class="tap-cares-collectors__row {% if not row.valid %}tap-cares-collectors__row--unavailable{% endif %}">
+                    <td><code class="tap-cares-collectors__scope" title="{{ row.component_kind }}">{{ row.component|default:"—" }}</code></td>
+                    <td class="tap-cares-collectors__name"><a href="{{ row.url }}">{% if row.not_configurable %}Not configurable{% else %}{{ row.name }}{% endif %}</a>{% if row.seeded_by %} <span class="tap-cares-config__kind" title="Written again by its seed at every boot">seeded</span>{% endif %}</td>
+                    <td class="tap-cares-collectors__desc">{{ row.description }}</td>
+                    <td>{% if row.not_configurable %}Not configurable{% else %}Configurable{% endif %}</td>
+                    <td>{{ row.schema_version|default:"—" }}</td>
+                    <td>
+                        {% if row.valid %}<span class="tap-cares-pill tap-cares-pill--ok">valid</span>{% else %}<span class="tap-cares-pill tap-cares-pill--err" title="{{ row.problems }}">invalid</span>{% endif %}
+                        {% if row.flag %}<span class="tap-cares-pill tap-cares-pill--warn">{{ row.flag }}</span>{% endif %}
+                    </td>
+                    <td>{% if row.last_success_at %}{% if row.component_kind == "collector" %}<a href="/administrivia/cares/run?entity_id={{ row.last_success_job_id }}">{{ row.last_success_at|tap_localtime }}</a>{% else %}{{ row.last_success_at|tap_localtime }}{% endif %}{% else %}—{% endif %}</td>
+                    <td>
+                        {% if not row.last_status %}<span class="tap-cares-pill tap-cares-pill--idle">never run</span>
+                        {% elif row.last_status_ok %}<span class="tap-cares-pill tap-cares-pill--ok">{{ row.last_status|lower }}</span>
+                        {% elif row.last_status_failed %}<span class="tap-cares-pill tap-cares-pill--err">{{ row.last_status|lower }}</span>
+                        {% else %}<span class="tap-cares-pill tap-cares-pill--neutral">{{ row.last_status|lower }}</span>{% endif %}
+                    </td>
+                    <td class="tap-cares-config__streak {% if row.failure_streak %}tap-cares-config__streak--hot{% endif %}">{{ row.failure_streak }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif not list_error %}
+    <div class="tap-cares-collectors__empty">No run configurations yet. A not-configurable component's plugin seeds its one; a configurable component needs one created.</div>
+    {% endif %}
+</div>

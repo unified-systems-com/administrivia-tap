@@ -24,6 +24,15 @@ class AdministriviaConfig(TapPluginConfig):
         from tap_plugin.administrivia.tap_cares.panels.collector_table import (
             CollectorTablePanelType,
         )
+        from tap_plugin.administrivia.tap_cares.panels.run_configuration_detail import (
+            RunConfigurationDetailPanelType,
+        )
+        from tap_plugin.administrivia.tap_cares.panels.run_configuration_editor import (
+            RunConfigurationEditorPanelType,
+        )
+        from tap_plugin.administrivia.tap_cares.panels.run_configuration_list import (
+            RunConfigurationListPanelType,
+        )
         from tap_plugin.administrivia.tap_cares.panels.run_detail import (
             RunDetailPanelType,
         )
@@ -56,3 +65,8 @@ class AdministriviaConfig(TapPluginConfig):
         panel_type_registry.register(
             "cares_schedule_detail", ScheduleDetailPanelType
         )
+        # Run configuration surfaces (req-tap-cares-runconfig-web in
+        # tap_cares/specs/spec-tap-cares-run-configuration.md).
+        panel_type_registry.register("cares_run_configuration_list", RunConfigurationListPanelType)
+        panel_type_registry.register("cares_run_configuration_detail", RunConfigurationDetailPanelType)
+        panel_type_registry.register("cares_run_configuration_editor", RunConfigurationEditorPanelType)

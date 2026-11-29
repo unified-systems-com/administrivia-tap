@@ -21,10 +21,11 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from tap_plugin.administrivia.tap_cares.run_configurations import configuration_cells, job_for_fire, schedule_target
+
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
-    Collector,
     Schedule,
     ScheduleFire,
 )
@@ -51,30 +52,6 @@ def _runner_available(registry_key: str) -> bool:
     return True
 
 
-def _target_collector(schedule: Schedule) -> Collector | None:
-    edge = Edge.objects.filter(
-        from_entity_id=schedule.entity_id,
-        edge_type="SCHEDULED_TARGET",
-    ).first()
-    if edge is None:
-        return None
-    return Collector.objects.filter(entity_id=edge.to_entity_id).first()
-
-
-def _job_for_fire(fire_entity_id: str) -> CollectionJob | None:
-    """The CollectionJob a TRIGGERED fire produced, if any.
-
-    Non-TRIGGERED fires don't have a TRIGGERED_JOB edge, so this returns None.
-    """
-    edge = Edge.objects.filter(
-        from_entity_id=fire_entity_id,
-        edge_type="TRIGGERED_JOB",
-    ).first()
-    if edge is None:
-        return None
-    return CollectionJob.objects.filter(entity_id=edge.to_entity_id).first()
-
-
 def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
     """Fire history rows for the detail page, newest first, capped.
 
@@ -91,9 +68,13 @@ def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
 
     fires = list(ScheduleFire.objects.filter(entity_id__in=fire_ids).order_by("-scheduled_for")[:FIRE_HISTORY_CAP])
 
+    # The run each TRIGGERED fire produced, a collection or an emission (TRIGGERED_JOB / TRIGGERED_EMISSION).
+    jobs = {str(f.entity_id): job_for_fire(str(f.entity_id)) for f in fires}
+    # The configuration and revision each triggered run used (req-tap-cares-runconfig-web-4).
+    config_by_job = configuration_cells([j for j in jobs.values() if j is not None])
     rows: list[dict[str, Any]] = []
     for f in fires:
-        job = _job_for_fire(str(f.entity_id))
+        job = jobs[str(f.entity_id)]
         rows.append(
             {
                 "entity_id": str(f.entity_id),
@@ -107,6 +88,9 @@ def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
                 "job_name": job.name if job else "",
                 "job_status": job.status if job else "",
                 "job_status_display": job.get_status_display() if job else "",
+                # Only a collection has a run detail page; an emission's is Backlog (req-tap-cares-v0-emitter-14).
+                "job_is_emission": job is not None and not isinstance(job, CollectionJob),
+                "configuration": config_by_job[str(job.entity_id)] if job else {"present": False},
             }
         )
     return rows
@@ -127,7 +111,9 @@ def _build_context(schedule_entity_id: str) -> dict[str, Any]:
             "detail_error": f"Schedule '{schedule_entity_id}' not found.",
         }
 
-    target = _target_collector(schedule)
+    # A schedule targets a run configuration (req-tap-cares-runconfig-selection-1).
+    resolved = schedule_target(schedule)
+    target = resolved["collector"]
     target_available = _runner_available(target.collector_registry) if target is not None else False
     fires = _fire_rows(str(schedule.entity_id))
     capped = len(fires) >= FIRE_HISTORY_CAP
@@ -154,6 +140,9 @@ def _build_context(schedule_entity_id: str) -> dict[str, Any]:
             if target is not None
             else None
         ),
+        "target_emitter": resolved["emitter"],
+        "target_configuration": resolved["configuration"],
+        "target_problem": resolved["problem"],
         "fires": fires,
         "fires_capped": capped,
         "fire_history_cap": FIRE_HISTORY_CAP,
@@ -165,7 +154,10 @@ class ScheduleDetailPanelType:
     slug = "cares_schedule_detail"
     label = "CARES Schedule Detail"
     view = "administrivia/panels/schedule_detail.html"
-    css: ClassVar[list[str]] = ["administrivia/css/cares_schedule_detail.css"]
+    css: ClassVar[list[str]] = [
+        "administrivia/css/cares_schedule_detail.css",
+        "administrivia/css/cares_run_configuration.css",
+    ]
     js: ClassVar[list[str]] = []
     editor_view = ""
     config_defaults: ClassVar[dict[str, Any]] = {}

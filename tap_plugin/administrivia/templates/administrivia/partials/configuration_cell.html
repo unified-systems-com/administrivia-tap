@@ -1,0 +1,5 @@
+{% comment %}
+The configuration a run used, linked to the configuration page at the revision it recorded
+(req-tap-cares-runconfig-web-4). A run refused at the limit bound no revision
+(req-tap-cares-runconfig-concurrency-10), and a run from before run configurations named none.
+{% endcomment %}{% if cell.present %}<a class="tap-cares-config-cell" href="{{ cell.url }}" title="Configuration {{ cell.entity_id }}{% if cell.bound %}, revision {{ cell.history_id }}{% endif %}">{{ cell.name }}</a>{% if cell.retired %} <span class="tap-cares-config-cell__rev">retired</span>{% endif %}{% if cell.bound %} <span class="tap-cares-config-cell__rev">v{{ cell.version }}</span>{% else %} <span class="tap-cares-config-cell__rev" title="No revision was bound: refused at the limit, ended before it read one, or not started yet">no revision</span>{% endif %}{% else %}—{% endif %}

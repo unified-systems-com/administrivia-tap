@@ -215,3 +215,47 @@
    reads as an object on the page rather than rows painted on the background (George, 2026-09-10; tap's
    canvas is taupe since tap PR# 414 and the standard tables got the same sheet). */
 .tap-cares-collectors__table-wrap { background: rgb(var(--tap-white) / 0.55); border: 1px solid rgb(var(--tap-slate-400) / 0.22); border-radius: 3px; }
+
+/* ----- one Run / Self-test pair per run configuration (req-tap-cares-runconfig-web-3) ----- */
+.tap-cares-collectors__config {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    padding: 2px 0;
+}
+.tap-cares-collectors__config + .tap-cares-collectors__config {
+    border-top: 1px dashed rgb(var(--tap-slate-200));
+    margin-top: 4px;
+    padding-top: 6px;
+}
+.tap-cares-collectors__config-name {
+    flex-basis: 100%;
+    text-align: right;
+    color: rgb(var(--tap-blue-700));
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 4px;
+}
+.tap-cares-collectors__config-name:hover { text-decoration: underline; }
+.tap-cares-collectors__config--none {
+    color: rgb(var(--tap-slate-600));
+    font-size: 12px;
+    white-space: normal;
+}
+.tap-cares-collectors__blocked {
+    flex-basis: 100%;
+    text-align: right;
+    font-size: 11px;
+    color: rgb(var(--tap-amber-800));
+}
+.tap-cares-collectors__config-new {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: rgb(var(--tap-blue-700));
+}
+.tap-cares-collectors__configs-link { margin: 0 0 8px 0; font-size: 13px; text-align: right; }
+.tap-cares-collectors__configs-link a { color: rgb(var(--tap-blue-700)); }

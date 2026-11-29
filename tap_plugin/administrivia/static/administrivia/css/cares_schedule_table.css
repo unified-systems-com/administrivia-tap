@@ -159,3 +159,8 @@
    reads as an object on the page rather than rows painted on the background (George, 2026-09-10; tap's
    canvas is taupe since tap PR# 414 and the standard tables got the same sheet). */
 .tap-cares-schedules__table-wrap { background: rgb(var(--tap-white) / 0.55); border: 1px solid rgb(var(--tap-slate-400) / 0.22); border-radius: 3px; }
+.tap-cares-schedules__target-of { color: rgb(var(--tap-slate-600)); font-size: 11px; margin: 0 2px; }
+
+/* An emitter target (cares.schedule_emitters): unlinked until an emitter page exists. */
+.tap-cares-schedules__emitter { font-weight: 600; color: rgb(var(--tap-slate-800)); }
+.tap-cares-schedules__kind { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: rgb(var(--tap-slate-100)); color: rgb(var(--tap-slate-600)); }
