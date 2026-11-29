@@ -13,6 +13,9 @@ Spec: tap_cares/specs/spec-tap-cares-administrivia.md
 
 from __future__ import annotations
 
+import uuid
+from typing import ClassVar
+
 import pytest
 from django.template.loader import render_to_string
 from django.test import RequestFactory
@@ -23,8 +26,10 @@ from tap_plugin.administrivia.tap_cares.panels.collector_table import (
     CollectorTablePanelType,
 )
 
+from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors import (
     CollectorBase,
+    CollectorConfig,
     CollectorReadinessStatus,
     CollectorSelfTestResult,
     check_fail,
@@ -36,8 +41,15 @@ from tap_web.models import Panel
 
 
 class UnconfiguredCollector(CollectorBase):
+    # TAP 0.6.0: every run has a run configuration (req-tap-cares-runconfig-selection-2), so the
+    # fixture declares itself like a real collector with nothing to configure. Its self-test still
+    # reports UNCONFIGURED readiness: that is the collector's own state, not the run configuration.
+    RUN_CONFIGURATION = NOT_CONFIGURABLE
+    OVERLAP_WITHIN_CONFIGURATION: ClassVar[bool] = False
+    OVERLAP_ACROSS_CONFIGURATIONS: ClassVar[bool] = False
+
     @classmethod
-    def self_test(cls) -> CollectorSelfTestResult:
+    def self_test(cls, config: CollectorConfig) -> CollectorSelfTestResult:
         return CollectorSelfTestResult.from_checks(
             [
                 check_fail(
@@ -70,7 +82,45 @@ def _register() -> Collector:
         description="Fixture collector for self-test UI.",
     )
     reconcile_collector_nodes()  # materialize the on-grid node (register is read-only)
-    return Collector.objects.get(collector_registry="tap_plugin.administrivia.tests:unconfigured")
+    collector = Collector.objects.get(collector_registry="tap_plugin.administrivia.tests:unconfigured")
+    _seed_configuration(collector)
+    return collector
+
+
+def _seed_configuration(collector: Collector) -> None:
+    """Write the not-configurable run configuration a plugin's seed would ship for `collector`.
+
+    Same shape and write path as a seed (`plugin_seed_scope`, the registry scope as the plugin),
+    so run_collection selects it exactly as it would in production.
+    """
+    from tap_auth.actors import BOOTLOADER, acting_as, get_builtin_actor
+    from tap_grid.caller_context import CallerContext
+    from tap_grid.seed_scope import plugin_seed_scope
+    from tap_grid.service_types import WriteOperation
+    from tap_grid.services import write_batch
+
+    key = collector.collector_registry
+    config_id = uuid.uuid7()
+    actor = get_builtin_actor(BOOTLOADER)
+    ops = [
+        WriteOperation(
+            verb="create_node",
+            type_slug="run_configuration",
+            entity_id=config_id,
+            payload={"name": key, "configurability": "not_configurable", "settings": {}},
+        ),
+        WriteOperation(
+            verb="create_edge", from_target=config_id, to_target=collector.entity_id, edge_type="CONFIGURES"
+        ),
+    ]
+    with acting_as(actor), plugin_seed_scope(key.split(":", 1)[0]):
+        result = write_batch(
+            ops,
+            caller_context=CallerContext(user=actor),
+            batch_name=f"test seed: {key}",
+            batch_description="The run configuration a plugin's seed would ship (administrivia tests)",
+        )
+    assert result.success, [r.errors for r in result.results]
 
 
 @pytest.mark.django_db
