@@ -99,7 +99,10 @@ class RunConfigurationListPanelType:
     def get_view_context(cls, panel: Panel, request: HttpRequest) -> dict[str, Any]:
         try:
             rows = build_rows()
-        except Exception as exc:  # noqa: BLE001 - render the error, never take the page down
+        except Exception:  # noqa: BLE001 - say so on the page, keep the detail in the server log
             logger.exception("[e2a7] run configuration list failed to load")
-            return {"config_rows": [], "list_error": f"Could not load run configurations: {exc}"}
+            return {
+                "config_rows": [],
+                "list_error": "Could not load run configurations. The server log has the detail (site e2a7).",
+            }
         return {"config_rows": rows, "create_page": CONFIGURATION_CREATE_PAGE, "list_error": ""}

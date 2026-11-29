@@ -150,12 +150,16 @@ class RunConfigurationEditorPanelType:
     @classmethod
     def get_view_context(cls, panel: Panel, request: HttpRequest) -> dict[str, Any]:
         try:
-            if _mode(panel) == "edit":
+            mode = _mode(panel)
+        except ValueError as exc:  # the instance's own seeding defect, in words this module wrote
+            return {"editor_error": str(exc)}
+        try:
+            if mode == "edit":
                 return _edit_context(request.GET.get("entity_id", ""))
             return _create_context(request.GET.get("component", ""))
-        except Exception as exc:  # noqa: BLE001 - render the error, never take the page down
+        except Exception:  # noqa: BLE001 - say so on the page, keep the detail in the server log
             logger.exception("[9d41] run configuration editor failed to load")
-            return {"editor_error": f"Could not load the editor: {exc}"}
+            return {"editor_error": "Could not load the editor. The server log has the detail (site 9d41)."}
 
     @classmethod
     def handle_post(cls, panel: Panel, request: HttpRequest) -> HttpResponse:

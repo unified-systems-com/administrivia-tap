@@ -266,6 +266,9 @@ class RunConfigurationDetailPanelType:
                 request.GET.get("history_id", ""),
                 request.GET.get("runs_page", ""),
             )
-        except Exception as exc:  # noqa: BLE001 - one failed read must not take the page down
-            logger.exception("[5b2a] run configuration page failed for %s", request.GET.get("entity_id", ""))
-            return {"configuration": None, "detail_error": f"Could not load the configuration: {exc}"}
+        except Exception:  # noqa: BLE001 - one failed read must not take the page down, nor leak its detail
+            logger.exception("[5b2a] run configuration page failed to load")
+            return {
+                "configuration": None,
+                "detail_error": "Could not load the configuration. The server log has the detail (site 5b2a).",
+            }

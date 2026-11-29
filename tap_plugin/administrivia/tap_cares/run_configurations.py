@@ -138,7 +138,8 @@ def start_run(
     refuses one that does not configure `collector` (-selection-2). A start refused at the limit
     comes back as a closed job naming the blocking run (-concurrency-7), and the flash says so.
     """
-    from tap_cares.run_record import OVERLAP_REFUSED
+    from tap_auth.errors import AuthzError
+    from tap_cares.run_record import OVERLAP_REFUSED, RunConfigurationSelectionError
     from tap_cares.services import run_collection
 
     if action not in {"run", "self_test"}:
@@ -159,9 +160,12 @@ def start_run(
             manual_run_source=f"{source}.self_test" if is_self_test else source,
             idempotency_key=idempotency_key,
         )
-    except Exception as exc:  # noqa: BLE001 - the flash shows why; the traceback goes to the log
+    except (RunConfigurationSelectionError, AuthzError) as exc:
+        # Refusals written for the operator: which configuration to name, which capability is missing.
+        return "", f"Not started: {exc}"
+    except Exception:  # noqa: BLE001 - anything else stays in the server log, never on the page
         logger.exception("[7c1e] run_collection failed for collector %s", collector.entity_id)
-        return "", f"Failed to enqueue: {type(exc).__name__}: {exc}"
+        return "", "Failed to enqueue the run. The server log has the detail (site 7c1e)."
     if job.refusal_reason == OVERLAP_REFUSED:
         return "", f"Not started: {job.summary}"
     if is_self_test:

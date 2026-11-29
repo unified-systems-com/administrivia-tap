@@ -650,3 +650,39 @@ def test_an_emission_fire_reaches_fire_history_and_the_active_run_count(emitter_
     assert fire["configuration"]["entity_id"] == str(emitter_schedule["config_id"])
     html = _html(ScheduleDetailPanelType, panel, ctx)
     assert f"/administrivia/cares/run?entity_id={jobs[0].entity_id}" not in html  # no emission run page yet
+
+
+# --- failures stay in the server log --------------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("which", ["list", "detail", "editor"])
+def test_a_load_failure_never_renders_its_exception_text(collectors, monkeypatch, which):
+    """An unexpected exception's text can carry internals; the page says the load failed, the log keeps why."""
+    from tap_cares import services
+
+    sentinel = "sentinel-sensitive-value"
+
+    def boom(*a: Any, **kw: Any) -> Any:
+        raise RuntimeError(sentinel)
+
+    cfg = _make("eu")
+    if which == "list":
+        monkeypatch.setattr(services, "configuration_states", boom)
+        panel = _panel(RunConfigurationListPanelType, "cares-configs")
+        ctx = RunConfigurationListPanelType.get_view_context(panel, _get(panel))
+        html = _html(RunConfigurationListPanelType, panel, ctx)
+    elif which == "detail":
+        monkeypatch.setattr(services, "configuration_state", boom)
+        panel = _panel(RunConfigurationDetailPanelType, "cares-config")
+        ctx = RunConfigurationDetailPanelType.get_view_context(panel, _get(panel, f"?entity_id={cfg.entity_id}"))
+        html = _html(RunConfigurationDetailPanelType, panel, ctx)
+    else:
+        from tap_plugin.administrivia.tap_cares.panels import run_configuration_editor as editor
+
+        monkeypatch.setattr(editor, "_descriptor", boom)
+        panel = _panel(RunConfigurationEditorPanelType, "cares-edit", {"mode": "edit"})
+        ctx = RunConfigurationEditorPanelType.get_view_context(panel, _get(panel, f"?entity_id={cfg.entity_id}"))
+        html = _html(RunConfigurationEditorPanelType, panel, ctx)
+    assert sentinel not in html
+    assert "server log" in html
