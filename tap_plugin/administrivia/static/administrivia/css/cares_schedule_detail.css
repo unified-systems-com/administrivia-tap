@@ -233,3 +233,7 @@
 .tap-cares-schedule-detail__back a:hover {
     text-decoration: underline;
 }
+
+/* An emitter target (cares.schedule_emitters): unlinked until an emitter page exists. */
+.tap-cares-schedules__emitter { font-weight: 600; color: rgb(var(--tap-slate-800)); }
+.tap-cares-schedules__kind { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: rgb(var(--tap-slate-100)); color: rgb(var(--tap-slate-600)); }

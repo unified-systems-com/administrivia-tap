@@ -29,7 +29,7 @@ from tap_plugin.administrivia.tap_cares.run_configurations import (
     seeded_warning,
 )
 
-from tap_cares.models import CollectionJobStatus, RunConfiguration
+from tap_cares.models import CollectionJob, CollectionJobStatus, RunConfiguration
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -163,7 +163,7 @@ def _run_rows(config: RunConfiguration, page_number: str = "", history_id: str =
                 "is_successful": job.status == CollectionJobStatus.SUCCESSFUL.value,
                 "is_failed": job.status == CollectionJobStatus.FAILED.value,
                 "is_running": job.status == CollectionJobStatus.RUNNING.value,
-                "run_mode": getattr(job, "run_mode", ""),
+                "run_mode": job.run_mode if isinstance(job, CollectionJob) else "",
                 "enqueued_at": job.enqueued_at,
                 "finished_at": job.finished_at,
                 "summary": job.summary,
@@ -172,7 +172,7 @@ def _run_rows(config: RunConfiguration, page_number: str = "", history_id: str =
                 "version": job.run_configuration_version,
                 "revision_url": configuration_url(config.entity_id, history_id) if history_id else "",
                 # Collection jobs have the run detail page; emission jobs have none yet.
-                "url": f"/administrivia/cares/run?entity_id={job.entity_id}" if hasattr(job, "run_mode") else "",
+                "url": f"/administrivia/cares/run?entity_id={job.entity_id}" if isinstance(job, CollectionJob) else "",
             }
         )
     return {

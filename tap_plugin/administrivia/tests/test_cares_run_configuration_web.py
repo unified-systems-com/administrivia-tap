@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import timedelta
 from typing import Any, ClassVar, cast
 
 import pytest
@@ -25,7 +26,8 @@ from tap_plugin.administrivia.tap_cares.run_configurations import schedule_targe
 
 from tap_cares import NOT_CONFIGURABLE
 from tap_cares.collectors import CollectorBase, CollectorConfig, CollectorSelfTestResult, check_pass
-from tap_cares.models import CollectionJob, Collector, RunConfiguration
+from tap_cares.emitters.base import NO_SELF_TEST, EmitterBase
+from tap_cares.models import CollectionJob, Collector, Emitter, RunConfiguration
 from tap_cares.registry import collector_registry, reconcile_collector_nodes, register_collector
 from tap_cares.services import create_run_configuration, run_collection
 from tap_web.models import Panel
@@ -503,3 +505,148 @@ def test_schedule_target_resolves_through_the_configuration(collectors):
     assert resolved["configuration"]["entity_id"] == str(cfg.entity_id)
     assert resolved["collector"].entity_id == collectors["conf"].entity_id
     assert resolved["problem"] == ""
+
+
+# --- schedules that target an emitter's configuration ------------------------------------------
+# An emitter schedule is legitimate (cares.schedule_emitters, req-tap-cares-runconfig-capabilities):
+# the pages show the emitter, unlinked, never a misconfiguration; its runs are EmissionJobs reached by
+# TRIGGERED_EMISSION and count toward the schedule's active runs.
+
+EMITTER_KEY = f"{SCOPE}:outbound"
+
+
+class ScheduledEmitter(EmitterBase):
+    EMITTER_VERSION: ClassVar[int] = 1
+    DEADLINE: ClassVar[timedelta] = timedelta(minutes=5)
+    SECRET_KIND: ClassVar[str] = "administrivia_test_token"
+    SECRET_SCHEMA: ClassVar[str] = "tap_plugin.administrivia.tests:outbound_secret.schema.json"
+    RUN_CONFIGURATION = NOT_CONFIGURABLE
+    OVERLAP_WITHIN_CONFIGURATION: ClassVar[bool] = False
+    OVERLAP_ACROSS_CONFIGURATIONS: ClassVar[bool] = False
+    SELF_TEST: ClassVar[Any] = NO_SELF_TEST
+
+    def emit(self, ctx: Any) -> None:  # pragma: no cover - a dry run that fails at start never calls it
+        return None
+
+
+@pytest.fixture
+def emitter_schedule():
+    """A registered emitter, its seeded not-configurable configuration, and a schedule on it."""
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Group
+
+    from tap_auth.actors import BOOTLOADER, acting_as, get_builtin_actor
+    from tap_cares.registry import emitter_registry, reconcile_emitter_nodes, register_emitter
+    from tap_cares.services.scheduler import create_schedule
+    from tap_grid.caller_context import CallerContext
+    from tap_grid.seed_scope import plugin_seed_scope
+    from tap_grid.service_types import WriteOperation
+    from tap_grid.services import write_batch
+
+    saved = emitter_registry.all()
+    emitter_registry._reset_for_testing()
+    register_emitter(key="outbound", cls=ScheduledEmitter, scope=SCOPE, name="rc outbound", description="test")
+    actor = get_builtin_actor(BOOTLOADER)
+    with acting_as(actor):
+        reconcile_emitter_nodes()
+    emitter = Emitter.objects.get(emitter_registry=EMITTER_KEY)
+    config_id = uuid.uuid7()
+    with acting_as(actor), plugin_seed_scope(SCOPE):
+        result = write_batch(
+            [
+                WriteOperation(
+                    verb="create_node",
+                    type_slug="run_configuration",
+                    entity_id=config_id,
+                    payload={"name": EMITTER_KEY, "configurability": "not_configurable", "settings": {}},
+                ),
+                WriteOperation(verb="create_edge", from_target=config_id, to_target=emitter.entity_id, edge_type="CONFIGURES"),
+            ],
+            caller_context=CallerContext(user=actor),
+            batch_name="administrivia test seed: emitter",
+            batch_description="the not-configurable configuration a plugin seed ships",
+        )
+    assert result.success, [r.errors for r in result.results]
+    admin, _ = get_user_model().objects.get_or_create(username="u_admin_schedules")
+    admin.groups.add(Group.objects.get(name="tap_admin"))
+    with acting_as(admin):
+        schedule = create_schedule(
+            name="hourly outbound",
+            cron_expression="0 * * * *",
+            run_configuration=RunConfiguration.objects.get(entity_id=config_id),
+            caller_context=CallerContext(user=admin),
+        )
+    yield {"schedule": schedule, "emitter": emitter, "config_id": config_id}
+    emitter_registry._reset_for_testing(saved)
+
+
+@pytest.mark.django_db
+class TestEmitterSchedules:
+    @pytest.mark.spec("req-tap-cares-administrivia-schedule-table-2")
+    def test_target_is_the_emitter_not_a_problem(self, emitter_schedule):
+        resolved = schedule_target(emitter_schedule["schedule"])
+        assert resolved["problem"] == "" and resolved["collector"] is None
+        assert resolved["emitter"] == {
+            "entity_id": str(emitter_schedule["emitter"].entity_id),
+            "name": "rc outbound",
+            "registry_key": EMITTER_KEY,
+            "available": True,
+        }
+
+    @pytest.mark.spec("req-tap-cares-administrivia-schedule-table-2")
+    def test_table_row_shows_an_unlinked_emitter_and_is_not_misconfigured(self, emitter_schedule):
+        from tap_plugin.administrivia.tap_cares.panels.schedule_table import ScheduleTablePanelType
+
+        panel = _panel(ScheduleTablePanelType, "cares-schedules")
+        ctx = ScheduleTablePanelType.get_view_context(panel, _get(panel))
+        (row,) = [r for r in ctx["schedule_rows"] if r["entity_id"] == str(emitter_schedule["schedule"].entity_id)]
+        assert row["misconfigured"] is False and row["target_emitter"]["registry_key"] == EMITTER_KEY
+        html = _html(ScheduleTablePanelType, panel, ctx)
+        assert "rc outbound" in html and 'class="tap-cares-schedules__kind">emitter<' in html
+        assert "tap-cares-schedules__row--misconfig" not in html
+        assert "no component" not in html and "no target" not in html
+
+    @pytest.mark.spec("req-tap-cares-administrivia-schedule-detail-4")
+    def test_detail_target_block_names_the_emitter(self, emitter_schedule):
+        from tap_plugin.administrivia.tap_cares.panels.schedule_detail import ScheduleDetailPanelType
+
+        panel = _panel(ScheduleDetailPanelType, "cares-schedule")
+        query = f"?entity_id={emitter_schedule['schedule'].entity_id}"
+        ctx = ScheduleDetailPanelType.get_view_context(panel, _get(panel, query))
+        assert ctx["target"] is None and ctx["target_emitter"]["name"] == "rc outbound"
+        html = _html(ScheduleDetailPanelType, panel, ctx)
+        assert "<dt>Emitter</dt>" in html and EMITTER_KEY in html
+        assert "Every fire will fail" not in html
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.spec("req-tap-cares-administrivia-schedule-detail-4")
+def test_an_emission_fire_reaches_fire_history_and_the_active_run_count(emitter_schedule, monkeypatch):
+    """The scheduler's own tick fires the emitter; the fire's run is an EmissionJob by TRIGGERED_EMISSION."""
+    from datetime import UTC, datetime
+
+    from tap_plugin.administrivia.tap_cares import run_configurations as rc
+    from tap_plugin.administrivia.tap_cares.panels.schedule_detail import ScheduleDetailPanelType
+
+    from tap_auth.actors import SCHEDULER, acting_as, get_builtin_actor
+    from tap_cares import run_record
+    from tap_cares.models import EmissionJob
+    from tap_cares.services.scheduler import evaluate_tick
+
+    with acting_as(get_builtin_actor(SCHEDULER)):
+        evaluate_tick(datetime(2026, 11, 29, 20, 0, tzinfo=UTC))
+    jobs = list(EmissionJob.objects.filter(run_configuration_id=emitter_schedule["config_id"]))
+    assert len(jobs) == 1, "the tick should have opened one emission"
+    job_ids, _ = rc.schedule_runs(emitter_schedule["schedule"])
+    assert str(jobs[0].entity_id) in {str(j) for j in job_ids}
+    # Occupancy is core's predicate; hold this emission live through it, and the count follows.
+    monkeypatch.setattr(run_record, "live_emission_jobs", lambda: EmissionJob.objects.all())
+    assert rc.schedule_runs(emitter_schedule["schedule"])[1] == 1
+
+    panel = _panel(ScheduleDetailPanelType, "cares-schedule")
+    ctx = ScheduleDetailPanelType.get_view_context(panel, _get(panel, f"?entity_id={emitter_schedule['schedule'].entity_id}"))
+    (fire,) = ctx["fires"]
+    assert fire["job_entity_id"] == str(jobs[0].entity_id) and fire["job_is_emission"] is True
+    assert fire["configuration"]["entity_id"] == str(emitter_schedule["config_id"])
+    html = _html(ScheduleDetailPanelType, panel, ctx)
+    assert f"/administrivia/cares/run?entity_id={jobs[0].entity_id}" not in html  # no emission run page yet

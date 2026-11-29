@@ -32,15 +32,22 @@
                     <td class="tap-cares-schedules__target">
                         {% if row.target_configuration %}
                             <a href="{{ row.target_configuration.url }}">{% if row.target_configuration.not_configurable %}Not configurable{% else %}{{ row.target_configuration.name }}{% endif %}</a>
-                            {% if row.target %}<span class="tap-cares-schedules__target-of">of</span>{% endif %}
+                            {% if row.target or row.target_emitter %}<span class="tap-cares-schedules__target-of">of</span>{% endif %}
                         {% endif %}
                         {% if row.target %}
                             <a href="/administrivia/cares/collector?entity_id={{ row.target.entity_id }}">{{ row.target.name }}</a>
                             {% if not row.target.available %}
                                 <span class="tap-cares-pill tap-cares-pill--warn" title="No registered runner for this collector — every fire will fail">missing runner</span>
                             {% endif %}
+                        {% elif row.target_emitter %}
+                            {% comment %}An emitter schedule is legitimate (cares.schedule_emitters). No emitter page exists yet (req-tap-cares-v0-emitter-14), so it is not a link.{% endcomment %}
+                            <span class="tap-cares-schedules__emitter" title="{{ row.target_emitter.registry_key }}">{{ row.target_emitter.name }}</span>
+                            <span class="tap-cares-schedules__kind">emitter</span>
+                            {% if not row.target_emitter.available %}
+                                <span class="tap-cares-pill tap-cares-pill--warn" title="No registered emitter class for {{ row.target_emitter.registry_key }} — every fire will fail">missing runner</span>
+                            {% endif %}
                         {% else %}
-                            <span class="tap-cares-pill tap-cares-pill--err" title="Every fire fails: {{ row.target_problem }}">{% if row.target_configuration %}no collector{% else %}no target{% endif %}</span>
+                            <span class="tap-cares-pill tap-cares-pill--err" title="Every fire fails: {{ row.target_problem }}">{% if row.target_configuration %}no component{% else %}no target{% endif %}</span>
                         {% endif %}
                     </td>
                     <td><code class="tap-cares-schedules__cron">{{ row.cron_expression }}</code></td>

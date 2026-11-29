@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from tap_plugin.administrivia.tap_cares.run_configurations import configuration_cells, schedule_target
+from tap_plugin.administrivia.tap_cares.run_configurations import configuration_cells, job_for_fire, schedule_target
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
@@ -52,20 +52,6 @@ def _runner_available(registry_key: str) -> bool:
     return True
 
 
-def _job_for_fire(fire_entity_id: str) -> CollectionJob | None:
-    """The CollectionJob a TRIGGERED fire produced, if any.
-
-    Non-TRIGGERED fires don't have a TRIGGERED_JOB edge, so this returns None.
-    """
-    edge = Edge.objects.filter(
-        from_entity_id=fire_entity_id,
-        edge_type="TRIGGERED_JOB",
-    ).first()
-    if edge is None:
-        return None
-    return CollectionJob.objects.filter(entity_id=edge.to_entity_id).first()
-
-
 def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
     """Fire history rows for the detail page, newest first, capped.
 
@@ -82,7 +68,8 @@ def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
 
     fires = list(ScheduleFire.objects.filter(entity_id__in=fire_ids).order_by("-scheduled_for")[:FIRE_HISTORY_CAP])
 
-    jobs = {str(f.entity_id): _job_for_fire(str(f.entity_id)) for f in fires}
+    # The run each TRIGGERED fire produced, a collection or an emission (TRIGGERED_JOB / TRIGGERED_EMISSION).
+    jobs = {str(f.entity_id): job_for_fire(str(f.entity_id)) for f in fires}
     # The configuration and revision each triggered run used (req-tap-cares-runconfig-web-4).
     config_by_job = configuration_cells([j for j in jobs.values() if j is not None])
     rows: list[dict[str, Any]] = []
@@ -101,6 +88,8 @@ def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
                 "job_name": job.name if job else "",
                 "job_status": job.status if job else "",
                 "job_status_display": job.get_status_display() if job else "",
+                # Only a collection has a run detail page; an emission's is Backlog (req-tap-cares-v0-emitter-14).
+                "job_is_emission": job is not None and not isinstance(job, CollectionJob),
                 "configuration": config_by_job[str(job.entity_id)] if job else {"present": False},
             }
         )
@@ -151,6 +140,7 @@ def _build_context(schedule_entity_id: str) -> dict[str, Any]:
             if target is not None
             else None
         ),
+        "target_emitter": resolved["emitter"],
         "target_configuration": resolved["configuration"],
         "target_problem": resolved["problem"],
         "fires": fires,

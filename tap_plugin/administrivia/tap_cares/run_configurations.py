@@ -180,10 +180,17 @@ def schedule_target(schedule: Any) -> dict[str, Any]:
 
     Under run configurations a schedule targets one `RunConfiguration`, never a collector
     (req-tap-cares-runconfig-selection-1, `Schedule` edge version 3); the collector is the one that
-    configuration `CONFIGURES`. Resolved by tap_cares's `schedule_target`, the scheduler's own
-    resolver, so the `problem` line is the one every failed fire records.
+    configuration `CONFIGURES`, or the emitter: an emitter schedule is a legitimate target
+    (`cares.schedule_emitters`, req-tap-cares-runconfig-capabilities), never a misconfiguration.
+    Resolved by tap_cares's `schedule_target`, the scheduler's own resolver, so the `problem` line is
+    the one every failed fire records.
+
+    `collector` is the Collector row (the schedule pages link its detail page). `emitter` is a
+    display dict (name, registry key, whether its class is registered here): no emitter page exists
+    yet (req-tap-cares-v0-emitter-14, Backlog), so it is shown unlinked.
     """
-    from tap_cares.models import Collector
+    from tap_cares.models import Collector, Emitter
+    from tap_cares.registry import emitter_registry
     from tap_cares.services import schedule_target as resolve
 
     config, component, problem = resolve(schedule)
@@ -198,10 +205,63 @@ def schedule_target(schedule: Any) -> dict[str, Any]:
             if config is not None
             else None
         ),
-        # The schedule pages are collector pages; an emitter schedule has no Administrivia page yet.
         "collector": component if isinstance(component, Collector) else None,
-        "problem": problem or ("" if isinstance(component, Collector) else "its run configuration configures an emitter"),
+        "emitter": (
+            {
+                "entity_id": str(component.entity_id),
+                "name": component.name,
+                "registry_key": component.emitter_registry,
+                "available": emitter_registry.get_optional(component.emitter_registry) is not None,
+            }
+            if isinstance(component, Emitter)
+            else None
+        ),
+        "problem": problem,
     }
+
+
+def schedule_runs(schedule: Any) -> tuple[list[Any], int]:
+    """A schedule's triggered runs of either kind, and how many of them occupy a slot now.
+
+    Walks `Schedule -HAS_FIRED-> ScheduleFire -TRIGGERED_JOB-> CollectionJob` and
+    `-TRIGGERED_EMISSION-> EmissionJob` (req-tap-cares-scheduler-concurrency-2, req-tap-cares-v0-emitter).
+    Occupancy is core's own predicates, `occupying_statuses` for collections and
+    `live_emission_jobs` for emissions (req-tap-cares-runconfig-concurrency-6), so the count is the
+    one the scheduler's overlap guard reads; nothing here re-derives it.
+    """
+    from tap_cares.models import CollectionJob
+    from tap_cares.run_record import live_emission_jobs, occupying_statuses
+    from tap_grid.models import Edge
+
+    fire_ids = list(
+        Edge.objects.filter(from_entity_id=schedule.entity_id, edge_type="HAS_FIRED").values_list(
+            "to_entity_id", flat=True
+        )
+    )
+    job_ids = list(
+        Edge.objects.filter(
+            from_entity_id__in=fire_ids, edge_type__in=("TRIGGERED_JOB", "TRIGGERED_EMISSION")
+        ).values_list("to_entity_id", flat=True)
+    )
+    active = CollectionJob.objects.filter(entity_id__in=job_ids, status__in=occupying_statuses()).count()
+    active += live_emission_jobs().filter(entity_id__in=job_ids).count()
+    return job_ids, int(active)
+
+
+def job_for_fire(fire_entity_id: str) -> Any:
+    """The run a TRIGGERED fire produced, of either kind (`TRIGGERED_JOB` or `TRIGGERED_EMISSION`)."""
+    from tap_cares.models import CollectionJob, EmissionJob
+    from tap_grid.models import Edge
+
+    edge = (
+        Edge.objects.filter(from_entity_id=fire_entity_id, edge_type__in=("TRIGGERED_JOB", "TRIGGERED_EMISSION"))
+        .values_list("edge_type", "to_entity_id")
+        .first()
+    )
+    if edge is None:
+        return None
+    model = CollectionJob if edge[0] == "TRIGGERED_JOB" else EmissionJob
+    return model.objects.filter(entity_id=edge[1]).first()
 
 
 def seeded_warning(seeded_by: str, *, not_configurable: bool = False) -> dict[str, Any] | None:
