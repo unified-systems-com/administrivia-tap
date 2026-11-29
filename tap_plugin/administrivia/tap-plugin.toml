@@ -1,6 +1,6 @@
 manifest_version = "0"
 plugin_version = "0.3.0" # x-release-please-version
-requires_tap = ">=0.6.0"  # 0.6.0 resets every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
+requires_tap = ">=0.6.2"  # the CARES pages import the run-configuration reads and the generic editor, which first ship in 0.6.2 (tap#1417, tap#1428); 0.6.0 also reset every migration chain (tap#1397)
 slug = "administrivia"
 name = "Administrivia"
 description = "TAP administrative pages, panels, searches, and infrastructure."

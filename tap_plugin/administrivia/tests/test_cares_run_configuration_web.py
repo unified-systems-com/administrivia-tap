@@ -291,16 +291,15 @@ class TestConfigurationPage:
         first = run_collection(collectors["conf"], run_configuration=cfg)
         from tap_cares.services import update_run_configuration
 
-        # An envelope not loaded at save time is not refused there (req-tap-cares-runconfig-credential).
-        update_run_configuration(
-            cfg.entity_id, settings={"regions": ["eu-central-1"]}, secret_ref="tap_plugin.administrivia.tests:creds"
-        )
+        # An envelope not loaded at save time is not refused there (req-tap-cares-runconfig-credential);
+        # its scope is the component's plugin's own (req-tap-cares-runconfig-credential-7).
+        update_run_configuration(cfg.entity_id, settings={"regions": ["eu-central-1"]}, secret_ref=f"{SCOPE}:creds")
         panel = _panel(RunConfigurationDetailPanelType, "cares-config")
         ctx = RunConfigurationDetailPanelType.get_view_context(panel, _get(panel, f"?entity_id={cfg.entity_id}"))
         assert ctx["detail_error"] == ""
         html = _html(RunConfigurationDetailPanelType, panel, ctx)
         assert "eu-central-1" in html  # current settings
-        assert "tap_plugin.administrivia.tests:creds" in html  # the ref, never the envelope
+        assert f"{SCOPE}:creds" in html  # the ref, never the envelope
         assert len(ctx["revisions"]) >= 2
         first.refresh_from_db()
         run = next(r for r in ctx["runs"]["rows"] if r["entity_id"] == str(first.entity_id))
