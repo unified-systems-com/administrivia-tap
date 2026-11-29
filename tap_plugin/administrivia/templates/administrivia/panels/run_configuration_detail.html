@@ -109,14 +109,15 @@
         {% endif %}
 
         <h3 class="tap-cares-detail__section-h">Runs that used it</h3>
-        {% if runs %}
+        {% if runs.rows %}
+        <p class="tap-cares-config__note">Runs {{ runs.start }}–{{ runs.end }} of {{ runs.count }}, newest first.</p>
         <div class="tap-cares-detail__history-wrap">
             <table class="tap-cares-detail__history">
                 <thead>
                     <tr><th>Run</th><th>Status</th><th>Revision</th><th>Enqueued</th><th>Finished</th><th>Summary</th></tr>
                 </thead>
                 <tbody>
-                    {% for run in runs %}
+                    {% for run in runs.rows %}
                     <tr class="tap-cares-detail__history-row {% if run.is_failed %}tap-cares-detail__history-row--err{% endif %}">
                         <td>{% if run.url %}<a class="tap-cares-detail__run-link" href="{{ run.url }}">{{ run.name }}</a>{% else %}{{ run.name }}{% endif %}{% if run.run_mode == "self_test_only" %} <span class="tap-cares-config__kind">self-test</span>{% endif %}</td>
                         <td>
@@ -135,6 +136,13 @@
                 </tbody>
             </table>
         </div>
+        {% if runs.num_pages > 1 %}
+        <nav class="tap-cares-config__pager" aria-label="Runs pages">
+            {% if runs.previous_url %}<a href="{{ runs.previous_url }}">← Newer</a>{% endif %}
+            <span>Page {{ runs.number }} of {{ runs.num_pages }}</span>
+            {% if runs.next_url %}<a href="{{ runs.next_url }}">Older →</a>{% endif %}
+        </nav>
+        {% endif %}
         {% else %}
         <div class="tap-cares-detail__empty">No run has used this configuration yet.</div>
         {% endif %}

@@ -102,3 +102,7 @@
 .tap-cares-config__streak { font-variant-numeric: tabular-nums; text-align: right; }
 .tap-cares-config__streak--hot { color: rgb(var(--tap-red-800)); font-weight: 700; }
 .tap-cares-config__seeded a { color: inherit; text-decoration: underline; font-weight: 600; }
+
+/* ----- runs pager (owner ruling 2026-11-29, cares-config Q29: 25 rows a page) ----- */
+.tap-cares-config__pager { display: flex; gap: 16px; align-items: center; margin: 8px 0 0 0; font-size: 13px; color: rgb(var(--tap-slate-600)); }
+.tap-cares-config__pager a { color: rgb(var(--tap-blue-700)); }

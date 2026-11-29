@@ -303,11 +303,32 @@ class TestConfigurationPage:
         assert "tap_plugin.administrivia.tests:creds" in html  # the ref, never the envelope
         assert len(ctx["revisions"]) >= 2
         first.refresh_from_db()
-        run = next(r for r in ctx["runs"] if r["entity_id"] == str(first.entity_id))
+        run = next(r for r in ctx["runs"]["rows"] if r["entity_id"] == str(first.entity_id))
         assert first.run_configuration_history_id is not None
         assert run["history_id"] == first.run_configuration_history_id
         assert run["history_id"] in {r["history_id"] for r in ctx["revisions"]}
         assert "Edit configuration" in html
+
+    @pytest.mark.spec("req-tap-cares-administrivia-configuration-page-5")
+    def test_runs_table_pages_at_25(self, collectors):
+        """Owner ruling 2026-11-29 (cares-config Q29): 25 runs a page, newest first."""
+        from tap_plugin.administrivia.tap_cares.panels import run_configuration_detail as detail
+
+        cfg = _make("eu")
+        jobs = [run_collection(collectors["conf"], run_configuration=cfg) for _ in range(27)]
+        assert detail.RUNS_PAGE_SIZE == 25
+        panel = _panel(RunConfigurationDetailPanelType, "cares-config")
+        first = RunConfigurationDetailPanelType.get_view_context(panel, _get(panel, f"?entity_id={cfg.entity_id}"))
+        assert (len(first["runs"]["rows"]), first["runs"]["count"], first["runs"]["num_pages"]) == (25, 27, 2)
+        assert first["runs"]["next_url"].endswith("&runs_page=2") and first["runs"]["previous_url"] == ""
+        second = RunConfigurationDetailPanelType.get_view_context(
+            panel, _get(panel, f"?entity_id={cfg.entity_id}&runs_page=2")
+        )
+        assert len(second["runs"]["rows"]) == 2
+        shown = {r["entity_id"] for r in first["runs"]["rows"]} | {r["entity_id"] for r in second["runs"]["rows"]}
+        assert shown == {str(j.entity_id) for j in jobs}
+        html = _html(RunConfigurationDetailPanelType, panel, first)
+        assert "Page 1 of 2" in html and "Older" in html
 
     @pytest.mark.spec("req-tap-cares-runconfig-web-4")
     def test_pinned_revision_shows_the_settings_the_run_used(self, collectors):

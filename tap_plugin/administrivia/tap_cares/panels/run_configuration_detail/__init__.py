@@ -38,6 +38,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Rows per page of the runs-that-used-it table: owner ruling 2026-11-29 (cares-config Q29).
+RUNS_PAGE_SIZE = 25
+
 
 def _pretty(value: Any) -> str:
     return json.dumps(value, indent=2, sort_keys=True, default=str)
@@ -135,16 +138,21 @@ def _revision_rows(config: RunConfiguration, pinned: int | None) -> list[dict[st
     return rows
 
 
-def _run_rows(config: RunConfiguration) -> list[dict[str, Any]]:
-    """Every run of this configuration, refusals included, newest first, with its revision.
+def _run_rows(config: RunConfiguration, page_number: str = "", history_id: str = "") -> dict[str, Any]:
+    """One page of this configuration's runs, refusals included, newest first, each with its revision.
 
-    `runs_of_configuration` returns them unpaged; this panel renders them all, because a page
-    size is the owner's call and none has been agreed.
+    `runs_of_configuration` returns them unpaged; the page shows `RUNS_PAGE_SIZE` at a time
+    (owner ruling 2026-11-29, cares-config Q29). An out-of-range or malformed page number shows
+    the nearest real page rather than an error.
     """
+    from django.core.paginator import Paginator
+
     from tap_cares.services import runs_of_configuration
 
+    page = Paginator(runs_of_configuration(config), RUNS_PAGE_SIZE).get_page(page_number or 1)
+    base = configuration_url(config.entity_id, history_id or None)
     rows: list[dict[str, Any]] = []
-    for job in runs_of_configuration(config):
+    for job in page.object_list:
         history_id = job.run_configuration_history_id
         rows.append(
             {
@@ -167,10 +175,19 @@ def _run_rows(config: RunConfiguration) -> list[dict[str, Any]]:
                 "url": f"/administrivia/cares/run?entity_id={job.entity_id}" if hasattr(job, "run_mode") else "",
             }
         )
-    return rows
+    return {
+        "rows": rows,
+        "number": page.number,
+        "num_pages": page.paginator.num_pages,
+        "count": page.paginator.count,
+        "start": page.start_index(),
+        "end": page.end_index(),
+        "previous_url": f"{base}&runs_page={page.previous_page_number()}" if page.has_previous() else "",
+        "next_url": f"{base}&runs_page={page.next_page_number()}" if page.has_next() else "",
+    }
 
 
-def build_context(entity_id: str, history_id: str = "") -> dict[str, Any]:
+def build_context(entity_id: str, history_id: str = "", runs_page: str = "") -> dict[str, Any]:
     """Everything the configuration page renders, or a `detail_error` saying why it cannot."""
     from tap_cares.services import configuration_state
 
@@ -224,7 +241,7 @@ def build_context(entity_id: str, history_id: str = "") -> dict[str, Any]:
         "create_url": "" if state.not_configurable else create_url(state.component_registry_key),
         "pinned_revision": pinned_row,
         "revisions": revisions,
-        "runs": _run_rows(config),
+        "runs": _run_rows(config, runs_page, history_id),
         "detail_error": "",
     }
 
@@ -244,7 +261,11 @@ class RunConfigurationDetailPanelType:
     @classmethod
     def get_view_context(cls, panel: Panel, request: HttpRequest) -> dict[str, Any]:
         try:
-            return build_context(request.GET.get("entity_id", ""), request.GET.get("history_id", ""))
+            return build_context(
+                request.GET.get("entity_id", ""),
+                request.GET.get("history_id", ""),
+                request.GET.get("runs_page", ""),
+            )
         except Exception as exc:  # noqa: BLE001 - one failed read must not take the page down
             logger.exception("[5b2a] run configuration page failed for %s", request.GET.get("entity_id", ""))
             return {"configuration": None, "detail_error": f"Could not load the configuration: {exc}"}
