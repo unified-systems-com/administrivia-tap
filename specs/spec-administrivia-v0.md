@@ -376,10 +376,10 @@ hover) rather than searched invisibly.
 | req-administrivia-v0-plugin-detail-panel-6 | Activity | Implemented | Collectors with last-run status, and recent batches, render for a plugin that has them. | |
 | req-administrivia-v0-plugin-detail-panel-7 | Empty States | Implemented | Every section renders an explicit empty state rather than an empty container. | |
 | req-administrivia-v0-plugin-detail-panel-8 | Configurable Sections | Implemented | `config.sections` selects which sections an instance renders; an unconfigured instance renders all of them in canonical order. | |
-| req-administrivia-v0-plugin-detail-panel-10 | Emitters Listed | In Development | Every emitter scoped to the plugin renders in its own Emitters section, labelled "emitter", with its last run's status and run count; a plugin with none reads "Ships no emitters"; a failed emitter read renders *not observable*. | Owner, 2026-11-29: the plugin view listed only collectors among what a plugin ships. |
 | req-administrivia-v0-plugin-detail-panel-9 | Per-Table Filter | Implemented | The node-type and edge-type tables each narrow by text as the reader types, independently of each other. | |
 | req-administrivia-v0-plugin-detail-panel-10 | Filter States Its Result | Implemented | A live "N of M shown" count and an explicit empty row mean a filter matching nothing is a stated state, not a blank table. | |
 | req-administrivia-v0-plugin-detail-panel-11 | Filter Matches What Is Shown | Implemented | Each row's searchable text is derived from what that row displays; the filter never matches on text the reader cannot see. | |
+| req-administrivia-v0-plugin-detail-panel-12 | Emitters Listed | In Development | Every emitter scoped to the plugin renders in its own Emitters section, labelled "emitter", with its last run's status and run count; a plugin with none reads "Ships no emitters"; a failed emitter read renders *not observable*. | Owner, 2026-11-29: the plugin view listed only collectors among what a plugin ships. |
 
 ### Plugin Taxonomy Panel
 ----

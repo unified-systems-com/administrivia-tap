@@ -85,7 +85,7 @@ def _html(ctx: dict[str, Any]) -> str:
     return render_to_string(PluginDetailPanelType.view, {"panel": _panel(), **ctx})
 
 
-@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-10")
+@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-12")
 def test_the_emitters_a_plugin_ships_are_listed_and_labelled(an_emitter) -> None:
     facts, reason = pf._emitters_for(_OWN)
     assert reason == ""
@@ -104,7 +104,7 @@ def test_the_emitters_a_plugin_ships_are_listed_and_labelled(an_emitter) -> None
     assert 'class="tap-pd__kind">emitter<' in html
 
 
-@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-10")
+@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-12")
 def test_a_plugin_with_no_emitters_says_it_sends_nothing() -> None:
     """No `Emitter` node is scoped to this plugin in a fresh test database."""
     ctx = _context()
@@ -112,7 +112,7 @@ def test_a_plugin_with_no_emitters_says_it_sends_nothing() -> None:
     assert "Ships no emitters" in _html(ctx)
 
 
-@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-10")
+@pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-12")
 def test_a_failed_emitter_read_is_not_observable_never_ships_none(monkeypatch) -> None:
     """The third state: a read that failed must not render as "ships no emitters"."""
 
