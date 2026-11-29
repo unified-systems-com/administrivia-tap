@@ -13,20 +13,32 @@
                 <h2 class="tap-cares-detail__name">{{ collector.name }}</h2>
                 <p class="tap-cares-detail__description">{{ collector.description }}</p>
             </div>
+            {% with cfg=collector.single_configuration %}
+            {% if cfg %}
             <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ collector.entity_id }}"
                   hx-target="closest .tap-panel"
                   hx-swap="outerHTML"
+                  hx-disabled-elt="find button"
+                  data-cares-run-key=""
                   class="tap-cares-detail__run-form">
                 {% csrf_token %}
-                <input type="hidden" name="action" value="run_collector">
+                <input type="hidden" name="action" value="run">
                 <input type="hidden" name="collector_entity_id" value="{{ collector.entity_id }}">
+                <input type="hidden" name="run_configuration_entity_id" value="{{ cfg.entity_id }}">
                 <button type="submit"
                         class="tap-cares-detail__run-btn"
-                        {% if collector.readiness.known and not collector.readiness.runnable or collector.is_running %}disabled{% endif %}
-                        title="{% if collector.readiness.known and not collector.readiness.runnable %}Last self-test {{ collector.readiness.status_label }}: {{ collector.readiness.summary }}{% elif collector.is_running %}Run already in progress{% else %}Run this collector now{% endif %}">
+                        {% if collector.readiness.known and not collector.readiness.runnable or cfg.blocked %}disabled{% endif %}
+                        title="{% if collector.readiness.known and not collector.readiness.runnable %}Last self-test {{ collector.readiness.status_label }}: {{ collector.readiness.summary }}{% elif cfg.blocked %}{{ cfg.blocking_summary }}{% else %}Run {% if cfg.not_configurable %}this collector{% else %}{{ cfg.name }}{% endif %} now{% endif %}">
                     Run collector
                 </button>
+                {% if cfg.blocked %}
+                <a class="tap-cares-detail__blocked" href="/administrivia/cares/run?entity_id={{ cfg.blocking_job_id }}" title="{{ cfg.blocking_summary }}">At its limit: blocked by run {{ cfg.blocking_job_id|truncatechars:13 }}</a>
+                {% endif %}
             </form>
+            {% elif collector.configurations %}
+            <a class="tap-cares-detail__run-pick" href="#cares-configurations">Run a configuration ↓</a>
+            {% endif %}
+            {% endwith %}
         </div>
 
         <dl class="tap-cares-detail__meta">
@@ -55,6 +67,49 @@
             </div>
         </dl>
 
+        <div id="cares-configurations" class="tap-cares-detail__configs">
+            <h3 class="tap-cares-detail__section-h">Run configurations</h3>
+            {% for cfg in collector.configurations %}
+            <div class="tap-cares-detail__config">
+                <a class="tap-cares-detail__config-name" href="{{ cfg.url }}">{% if cfg.not_configurable %}Not configurable{% else %}{{ cfg.name }}{% endif %}</a>
+                {% if cfg.not_configurable %}<span class="tap-cares-detail__config-note">This collector runs without settings.</span>{% endif %}
+                {% if not collector.single_configuration %}
+                <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ collector.entity_id }}"
+                      hx-target="closest .tap-panel" hx-swap="outerHTML" hx-disabled-elt="find button"
+                      data-cares-run-key="" class="tap-cares-detail__config-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="self_test">
+                    <input type="hidden" name="collector_entity_id" value="{{ collector.entity_id }}">
+                    <input type="hidden" name="run_configuration_entity_id" value="{{ cfg.entity_id }}">
+                    <button type="submit" class="tap-cares-detail__self-test-btn" title="Queue a self-test-only run of this configuration">Self-test</button>
+                </form>
+                <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ collector.entity_id }}"
+                      hx-target="closest .tap-panel" hx-swap="outerHTML" hx-disabled-elt="find button"
+                      data-cares-run-key="" class="tap-cares-detail__config-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="run">
+                    <input type="hidden" name="collector_entity_id" value="{{ collector.entity_id }}">
+                    <input type="hidden" name="run_configuration_entity_id" value="{{ cfg.entity_id }}">
+                    <button type="submit" class="tap-cares-detail__config-run-btn"
+                            {% if collector.readiness.known and not collector.readiness.runnable or cfg.blocked %}disabled{% endif %}
+                            title="{% if cfg.blocked %}{{ cfg.blocking_summary }}{% else %}Run this configuration now{% endif %}">Run</button>
+                </form>
+                {% if cfg.blocked %}
+                <a class="tap-cares-detail__blocked" href="/administrivia/cares/run?entity_id={{ cfg.blocking_job_id }}" title="{{ cfg.blocking_summary }}">At its limit: blocked by run {{ cfg.blocking_job_id|truncatechars:13 }}</a>
+                {% endif %}
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="tap-cares-detail__empty">
+                {% if collector.configurable %}No run configuration yet: this collector cannot run until one exists. <a href="{{ collector.create_url }}">Create one</a>.
+                {% else %}No run configuration: its plugin's seed has not been applied.{% endif %}
+            </div>
+            {% endfor %}
+            {% if collector.configurable and collector.configurations %}
+            <a class="tap-cares-detail__config-new" href="{{ collector.create_url }}">+ New configuration</a>
+            {% endif %}
+        </div>
+
         <div id="cares-self-test-block"
              class="tap-cares-detail__self-test-block tap-cares-detail__self-test-block--{{ collector.readiness.status }}"
              hx-get="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ collector.entity_id }}"
@@ -68,10 +123,13 @@
                 {% if collector.readiness.checked_at %}
                     <span class="tap-cares-detail__checked-at" title="When this readiness result was produced">checked {{ collector.readiness.checked_at }}</span>
                 {% endif %}
+                {% if collector.single_configuration %}
                 <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ collector.entity_id }}"
                       hx-target="closest .tap-panel"
                       hx-swap="outerHTML"
                       hx-disinherit="hx-select"
+                      hx-disabled-elt="find button"
+                      data-cares-run-key=""
                       class="tap-cares-detail__self-test-form">
                     {# `hx-disinherit="hx-select"` is load-bearing: the form lives inside     #}
                     {# `#cares-self-test-block` which carries hx-select="#cares-self-test-block"  #}
@@ -82,12 +140,14 @@
                     {% csrf_token %}
                     <input type="hidden" name="action" value="self_test">
                     <input type="hidden" name="collector_entity_id" value="{{ collector.entity_id }}">
+                    <input type="hidden" name="run_configuration_entity_id" value="{{ collector.single_configuration.entity_id }}">
                     <button type="submit"
                             class="tap-cares-detail__self-test-btn"
                             title="Queue a self-test-only run for this collector">
                         Run self-test
                     </button>
                 </form>
+                {% endif %}
             </div>
             <p class="tap-cares-detail__self-test-summary">{{ collector.readiness.summary }}</p>
             {% if collector.readiness.checks %}
@@ -158,6 +218,7 @@
                     <tr>
                         <th>Name</th>
                         <th>Status</th>
+                        <th>Configuration</th>
                         <th>Enqueued</th>
                         <th>Started</th>
                         <th>Finished</th>
@@ -186,6 +247,7 @@
                                 <span class="tap-cares-pill tap-cares-pill--neutral">{{ run.status_display }}</span>
                             {% endif %}
                         </td>
+                        <td>{% include "administrivia/partials/configuration_cell.html" with cell=run.configuration %}</td>
                         <td>{{ run.enqueued_at|tap_localtime }}</td>
                         <td>{{ run.started_at|tap_localtime }}</td>
                         <td>{{ run.finished_at|tap_localtime }}</td>

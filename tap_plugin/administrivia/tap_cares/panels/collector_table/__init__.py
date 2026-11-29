@@ -1,12 +1,15 @@
 """CARES Collector Table panel — homepage view of registered collectors.
 
 Renders the collectors table for the CARES homepage and handles the HTMX
-Run button POST that triggers `tap_cares.services.run_collection`.
+Run / Self-test POSTs, one pair per run configuration, that trigger
+`tap_cares.services.run_collection` with that configuration.
 
 Spec: tap_cares/specs/spec-tap-cares-administrivia.md
   req-tap-cares-administrivia-collector-table
   req-tap-cares-administrivia-manual-run
   req-tap-cares-administrivia-htmx-trigger
+tap_cares/specs/spec-tap-cares-run-configuration.md
+  req-tap-cares-runconfig-web-3 (Run and Self-test per configuration)
 
 Data loading is via the Django ORM in v0 because we aggregate the latest
 CollectionJob per Collector (last status, last_run_at, last summary),
@@ -21,16 +24,20 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.http import HttpResponse
 from django.shortcuts import render
+from tap_plugin.administrivia.tap_cares.run_configurations import (
+    component_configurability,
+    configuration_choices,
+    create_url,
+    start_run,
+)
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
-    CollectionJobRunMode,
     CollectionJobStatus,
     Collector,
 )
 from tap_cares.registry import get_collector
-from tap_cares.services import run_collection
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -101,6 +108,11 @@ def _row_for_collector(collector: Collector) -> dict[str, Any]:
         "last_run_at": latest_finished.finished_at if latest_finished is not None else None,
         "last_summary": latest_finished.summary if latest_finished is not None else "",
         "is_running": bool(latest is not None and latest.status == CollectionJobStatus.RUNNING.value),
+        # Run and Self-test are per configuration (req-tap-cares-runconfig-web-3); a
+        # not-configurable collector's one entry is its seeded configuration.
+        "configurations": configuration_choices(collector),
+        "configurable": component_configurability(collector.collector_registry) == "configurable",
+        "create_url": create_url(collector.collector_registry),
     }
 
 
@@ -137,7 +149,7 @@ class CollectorTablePanelType:
     label = "CARES Collector Table"
     view = "administrivia/panels/collector_table.html"
     css: ClassVar[list[str]] = ["administrivia/css/cares_collector_table.css"]
-    js: ClassVar[list[str]] = []
+    js: ClassVar[list[str]] = ["administrivia/js/cares_run_key.js"]
     editor_view = ""
     config_defaults: ClassVar[dict[str, Any]] = {}
 
@@ -153,35 +165,27 @@ class CollectorTablePanelType:
 
     @classmethod
     def handle_post(cls, panel: Panel, request: HttpRequest) -> HttpResponse:
-        """Handle the Run / Self-test button POST.
+        """Handle the per-configuration Run / Self-test button POST (req-tap-cares-runconfig-web-3).
 
         Form fields:
-          action="run_collector" | "self_test"
+          action="run" | "self_test"
           collector_entity_id=<uuid>
+          run_configuration_entity_id=<uuid>
+          idempotency_key=<minted by the browser, static/administrivia/js/cares_run_key.js>
 
-        Both actions go through `run_collection` (sole CollectionJob creator,
-        req-tap-cares-collector-job-model-18): `run` → a `full` job;
-        `self_test` → a `self_test_only` job (req-tap-cares-collector-self-test-16).
-        The table never calls `self_test_collector`; readiness is the
-        run-task-persisted `CollectionJob.self_test` and the full result is
-        viewed on the collector detail page. The table's 5s self-poll surfaces
-        the resulting lifecycle state without an inline synchronous result.
+        Both actions go through `run_collection` with the chosen configuration (sole CollectionJob
+        creator, req-tap-cares-collector-job-model-18): `run` opens a `full` job, `self_test` a
+        `self_test_only` one (req-tap-cares-collector-self-test-16). There is no per-collector Run
+        any more (amending req-tap-cares-administrivia-manual-run). The table's 5s self-poll
+        surfaces the resulting lifecycle state.
 
-        Current Deviation (v0): this handler calls `run_collection` directly.
-        The eventual flow inserts the scheduler subsystem between the
-        Administrivia panel POST and run_collection — see
-        req-tap-cares-collector-run-collection and
-        req-tap-cares-administrivia-manual-run.
+        Current Deviation (v0): this handler calls `run_collection` directly; see
+        req-tap-cares-collector-run-collection and req-tap-cares-administrivia-manual-run.
         """
         run_message = ""
         run_error = ""
-
-        action = request.POST.get("action", "")
         collector_entity_id = request.POST.get("collector_entity_id", "")
-
-        if action not in {"run_collector", "self_test"}:
-            run_error = f"Unknown action '{action}'."
-        elif not collector_entity_id:
+        if not collector_entity_id:
             run_error = "Missing collector_entity_id."
         else:
             try:
@@ -189,43 +193,16 @@ class CollectorTablePanelType:
             except Collector.DoesNotExist:
                 run_error = f"Collector '{collector_entity_id}' not found."
             else:
-                is_self_test = action == "self_test"
-                try:
-                    job = run_collection(
-                        collector,
-                        run_mode=(CollectionJobRunMode.SELF_TEST_ONLY if is_self_test else CollectionJobRunMode.FULL),
-                        manual_run=True,
-                        manual_run_source=(
-                            "administrivia.collector_table.self_test"
-                            if is_self_test
-                            else "administrivia.collector_table"
-                        ),
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    logger.exception(
-                        "[842d] run_collection failed for collector %s",
-                        collector.entity_id,
-                    )
-                    run_error = f"Failed to enqueue: {type(exc).__name__}: {exc}"
-                else:
-                    if is_self_test:
-                        run_message = (
-                            f"Self-test queued for '{collector.name}' "
-                            f"(job {job.get_status_display()}). Open the collector "
-                            f"page for full results."
-                        )
-                    else:
-                        run_message = f"Triggered '{collector.name}'. Latest job: " f"{job.get_status_display()}."
+                run_message, run_error = start_run(
+                    collector,
+                    configuration_entity_id=request.POST.get("run_configuration_entity_id", ""),
+                    action=request.POST.get("action", ""),
+                    idempotency_key=request.POST.get("idempotency_key", ""),
+                    source="administrivia.collector_table",
+                )
 
         # Re-render the full panel so the row reflects the new lifecycle state.
         ctx = cls.get_view_context(panel, request)
         ctx["run_message"] = run_message
         ctx["run_error"] = run_error
-        return render(
-            request,
-            cls.view,
-            {
-                "panel": panel,
-                **ctx,
-            },
-        )
+        return render(request, cls.view, {"panel": panel, **ctx})

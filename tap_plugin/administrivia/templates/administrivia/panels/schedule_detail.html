@@ -57,9 +57,13 @@
             </div>
         </dl>
 
-        <h3 class="tap-cares-schedule-detail__section-h">Target collector</h3>
+        <h3 class="tap-cares-schedule-detail__section-h">Target</h3>
         {% if target %}
             <dl class="tap-cares-schedule-detail__meta">
+                <div class="tap-cares-schedule-detail__meta-row">
+                    <dt>Run configuration</dt>
+                    <dd><a href="{{ target_configuration.url }}">{% if target_configuration.not_configurable %}Not configurable{% else %}{{ target_configuration.name }}{% endif %}</a></dd>
+                </div>
                 <div class="tap-cares-schedule-detail__meta-row">
                     <dt>Collector</dt>
                     <dd>
@@ -82,7 +86,8 @@
             </dl>
         {% else %}
             <div class="tap-cares-schedule-detail__callout tap-cares-schedule-detail__callout--err">
-                This schedule has no <code>SCHEDULED_TARGET</code> edge. Every fire will fail until a target collector is wired up.
+                {% if target_configuration %}This schedule targets <a href="{{ target_configuration.url }}">{{ target_configuration.name }}</a>, but {{ target_problem }}. Every fire will fail.
+                {% else %}This schedule's <code>SCHEDULED_TARGET</code> does not resolve: {{ target_problem }}. Every fire will fail until it targets a run configuration.{% endif %}
             </div>
         {% endif %}
 
@@ -97,6 +102,7 @@
                         <th>Status</th>
                         <th>Missed</th>
                         <th>Summary</th>
+                        <th>Configuration</th>
                         <th>Job</th>
                     </tr>
                 </thead>
@@ -124,6 +130,7 @@
                         <td class="tap-cares-schedule-detail__summary-cell" title="{{ fire.summary }}">
                             {{ fire.summary|truncatechars:60|default:"—" }}
                         </td>
+                        <td>{% include "administrivia/partials/configuration_cell.html" with cell=fire.configuration %}</td>
                         <td>
                             {% if fire.job_entity_id %}
                                 <a class="tap-cares-schedule-detail__job-link"

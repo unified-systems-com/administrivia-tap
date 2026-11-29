@@ -19,7 +19,14 @@ import pytest
 CSS_DIR = Path(__file__).resolve().parent.parent / "static" / "administrivia" / "css"
 CARES_CSS = sorted(
     "cares_" + name + ".css"
-    for name in ("collector_table", "collector_detail", "run_detail", "schedule_table", "schedule_detail")
+    for name in (
+        "collector_table",
+        "collector_detail",
+        "run_detail",
+        "schedule_table",
+        "schedule_detail",
+        "run_configuration",
+    )
 )
 
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
@@ -41,7 +48,7 @@ def _text(name: str) -> str:
     return re.sub(r"/\*.*?\*/", "", (CSS_DIR / name).read_text(), flags=re.S)
 
 
-def test_the_five_cares_stylesheets_exist() -> None:
+def test_the_cares_stylesheets_exist() -> None:
     for name in CARES_CSS:
         assert (CSS_DIR / name).is_file(), name
 

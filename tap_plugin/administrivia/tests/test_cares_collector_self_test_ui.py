@@ -123,6 +123,14 @@ def _seed_configuration(collector: Collector) -> None:
     assert result.success, [r.errors for r in result.results]
 
 
+def _configuration_id(collector: Collector) -> str:
+    """The collector's one run configuration: Run and Self-test are per configuration now."""
+    from tap_cares.run_record import configurations_of
+
+    (config,) = configurations_of(collector)
+    return str(config.entity_id)
+
+
 @pytest.mark.django_db
 def test_table_self_test_button_queues_self_test_only_job(isolate_collector_registry):
     collector = _register()
@@ -133,7 +141,12 @@ def test_table_self_test_button_queues_self_test_only_job(isolate_collector_regi
     )
     request = RequestFactory().post(
         f"/panel/{panel.slug}--{panel.entity_id}/",
-        {"action": "self_test", "collector_entity_id": str(collector.entity_id)},
+        {
+            "action": "self_test",
+            "collector_entity_id": str(collector.entity_id),
+            "run_configuration_entity_id": _configuration_id(collector),
+            "idempotency_key": "table-self-test-key",
+        },
     )
 
     response = CollectorTablePanelType.handle_post(panel, request)
@@ -170,7 +183,12 @@ def test_detail_self_test_button_queues_self_test_only_job(isolate_collector_reg
     )
     request = RequestFactory().post(
         f"/panel/{panel.slug}--{panel.entity_id}/?entity_id={collector.entity_id}",
-        {"action": "self_test", "collector_entity_id": str(collector.entity_id)},
+        {
+            "action": "self_test",
+            "collector_entity_id": str(collector.entity_id),
+            "run_configuration_entity_id": _configuration_id(collector),
+            "idempotency_key": "detail-self-test-key",
+        },
     )
 
     response = CollectorDetailPanelType.handle_post(panel, request)
@@ -220,5 +238,8 @@ def test_detail_renders_persisted_self_test_and_polls(isolate_collector_registry
     assert 'hx-trigger="every 5s"' in html
     assert 'hx-select="#cares-self-test-block"' in html
     assert 'name="action" value="self_test"' in html
-    assert 'name="action" value="run_collector"' in html
+    # Run is per run configuration (req-tap-cares-runconfig-web-3): with the collector's one
+    # configuration, the header Run acts on it.
+    assert 'name="action" value="run"' in html
+    assert f'name="run_configuration_entity_id" value="{_configuration_id(collector)}"' in html
     assert "CONFIG_PRESENT" in html

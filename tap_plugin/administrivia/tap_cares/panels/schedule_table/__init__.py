@@ -17,11 +17,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from tap_plugin.administrivia.tap_cares.run_configurations import schedule_target
+
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
     CollectionJobStatus,
-    Collector,
     Schedule,
     ScheduleFire,
 )
@@ -43,21 +44,6 @@ def _runner_available(registry_key: str) -> bool:
     except CollectorNotFoundError:
         return False
     return True
-
-
-def _target_collector_for(schedule: Schedule) -> Collector | None:
-    """Resolve the schedule's target Collector via SCHEDULED_TARGET.
-
-    Returns None when the edge is missing — the table surfaces that as a
-    misconfiguration without raising (req-tap-cares-administrivia-schedule-table-7).
-    """
-    edge = Edge.objects.filter(
-        from_entity_id=schedule.entity_id,
-        edge_type="SCHEDULED_TARGET",
-    ).first()
-    if edge is None:
-        return None
-    return Collector.objects.filter(entity_id=edge.to_entity_id).first()
 
 
 def _latest_fire(schedule: Schedule) -> ScheduleFire | None:
@@ -99,7 +85,10 @@ def _active_run_count(schedule: Schedule) -> int:
 
 
 def _row_for_schedule(schedule: Schedule) -> dict[str, Any]:
-    target = _target_collector_for(schedule)
+    # A schedule targets a run configuration (req-tap-cares-runconfig-selection-1); the collector is
+    # the one it configures, and the row links to the configuration page (schedule-table-2).
+    resolved = schedule_target(schedule)
+    target = resolved["collector"]
     target_available = _runner_available(target.collector_registry) if target is not None else False
     latest = _latest_fire(schedule)
     active = _active_run_count(schedule)
@@ -120,6 +109,8 @@ def _row_for_schedule(schedule: Schedule) -> dict[str, Any]:
             if target is not None
             else None
         ),
+        "target_configuration": resolved["configuration"],
+        "target_problem": resolved["problem"],
         "latest_fire": (
             {
                 "status": latest.status,

@@ -1,0 +1,147 @@
+{% load static %}{% load tap_time %}
+<div class="tap-panel tap-panel--cares-run-configuration">
+    {% if not panel.config.hide_header %}{% include "tap_web/panel_header.html" %}{% endif %}
+
+    {% if detail_error %}
+        <div class="tap-cares-detail__error">{{ detail_error }}</div>
+    {% elif configuration %}
+        <div class="tap-cares-detail__header">
+            <div class="tap-cares-detail__identity">
+                <h2 class="tap-cares-detail__name">
+                    {% if configuration.not_configurable %}Not configurable{% else %}{{ configuration.name }}{% endif %}
+                    {% if configuration.retired %}<span class="tap-cares-pill tap-cares-pill--neutral">retired</span>{% endif %}
+                    {% if configuration.valid %}<span class="tap-cares-pill tap-cares-pill--ok">valid</span>{% else %}<span class="tap-cares-pill tap-cares-pill--err">invalid</span>{% endif %}
+                </h2>
+                {% if configuration.not_configurable %}
+                <p class="tap-cares-config__nc-line">This component runs without settings. Its one configuration ships with its plugin and cannot be edited.</p>
+                {% endif %}
+                {% if configuration.description %}<p class="tap-cares-detail__description">{{ configuration.description }}</p>{% endif %}
+            </div>
+            {% if configuration.edit_url %}
+            <a class="tap-cares-config__edit-btn" href="{{ configuration.edit_url }}">Edit configuration</a>
+            {% endif %}
+        </div>
+
+        {% include "administrivia/partials/seeded_warning.html" %}
+
+        {% for flag in configuration.flags %}
+        <div class="tap-cares-config__flag tap-cares-config__flag--{{ flag.tone }}">
+            <strong>{{ flag.label }}.</strong> {{ flag.text }}
+        </div>
+        {% endfor %}
+        {% if configuration.problems %}
+        <ul class="tap-cares-config__problems">
+            {% for p in configuration.problems %}
+            <li>{% if p.field %}<code>{{ p.field }}</code>: {% endif %}{{ p.message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        <dl class="tap-cares-detail__meta">
+            <div class="tap-cares-detail__meta-row">
+                <dt>Entity ID</dt>
+                <dd><code>{{ configuration.entity_id }}</code></dd>
+            </div>
+            <div class="tap-cares-detail__meta-row">
+                <dt>Configures</dt>
+                <dd>
+                    {% if configuration.component.url %}<a href="{{ configuration.component.url }}">{{ configuration.component.name }}</a>{% else %}{{ configuration.component.name|default:"—" }}{% endif %}
+                    {% if configuration.component.kind %}<span class="tap-cares-config__kind">{{ configuration.component.kind }}</span>{% endif %}
+                    <code>{{ configuration.component.registry_key }}</code>
+                </dd>
+            </div>
+            <div class="tap-cares-detail__meta-row">
+                <dt>Configurability</dt>
+                <dd>{% if configuration.not_configurable %}Not configurable{% else %}Configurable{% endif %}</dd>
+            </div>
+            {% if not configuration.not_configurable %}
+            <div class="tap-cares-detail__meta-row">
+                <dt>Schema</dt>
+                <dd><code>{{ configuration.schema_id|default:"—" }}</code> version {{ configuration.stored_schema_version|default:"—" }}{% if configuration.current_schema_version and configuration.current_schema_version != configuration.stored_schema_version %} (component is at {{ configuration.current_schema_version }}){% endif %}</dd>
+            </div>
+            <div class="tap-cares-detail__meta-row">
+                <dt>Max concurrent runs</dt>
+                <dd>{{ configuration.max_concurrent_runs|default:"no extra cap" }}</dd>
+            </div>
+            {% endif %}
+            <div class="tap-cares-detail__meta-row">
+                <dt>Secret reference</dt>
+                <dd>{% if configuration.secret_ref %}<code>{{ configuration.secret_ref }}</code> <span class="tap-cares-config__note">(the reference only; the envelope is never shown)</span>{% else %}none{% endif %}</dd>
+            </div>
+        </dl>
+
+        {% if not configuration.not_configurable %}
+        {% if pinned_revision %}
+        <h3 class="tap-cares-detail__section-h">Settings at revision v{{ pinned_revision.version }}</h3>
+        <p class="tap-cares-config__note">The revision a run used (history row {{ pinned_revision.history_id }}, {{ pinned_revision.history_date|tap_localtime }}). <a href="{{ configuration.url }}">Show the current settings</a>.</p>
+        <pre class="tap-cares-config__settings">{{ pinned_revision.settings_pretty }}</pre>
+        <p class="tap-cares-config__note">Secret reference at this revision: {% if pinned_revision.secret_ref %}<code>{{ pinned_revision.secret_ref }}</code>{% else %}none{% endif %}</p>
+        {% else %}
+        <h3 class="tap-cares-detail__section-h">Settings</h3>
+        <pre class="tap-cares-config__settings">{{ configuration.settings_pretty }}</pre>
+        {% endif %}
+        {% endif %}
+
+        <h3 class="tap-cares-detail__section-h">Revision history</h3>
+        {% if revisions %}
+        <div class="tap-cares-detail__history-wrap">
+            <table class="tap-cares-detail__history">
+                <thead>
+                    <tr><th>Revision</th><th>When</th><th>Change</th><th>Actor / batch</th><th>Name</th><th>Secret reference</th><th>Schema version</th></tr>
+                </thead>
+                <tbody>
+                    {% for rev in revisions %}
+                    <tr class="tap-cares-detail__history-row {% if rev.pinned %}tap-cares-config__rev--pinned{% endif %}">
+                        <td><a href="{{ rev.url }}" title="History row {{ rev.history_id }}">v{{ rev.version }}</a></td>
+                        <td>{{ rev.history_date|tap_localtime }}</td>
+                        <td>{{ rev.history_type }}</td>
+                        <td>{% if rev.actor %}{{ rev.actor }}{% endif %}{% if rev.batch_id %}{% if rev.actor %} · {% endif %}<a href="/administrivia/batch?batch_entity_id={{ rev.batch_id }}" title="The write's batch, which records its actor">batch</a>{% elif not rev.actor %}—{% endif %}</td>
+                        <td>{{ rev.name }}</td>
+                        <td>{% if rev.secret_ref %}<code>{{ rev.secret_ref }}</code>{% else %}—{% endif %}</td>
+                        <td>{{ rev.schema_version|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="tap-cares-detail__empty">No revisions recorded.</div>
+        {% endif %}
+
+        <h3 class="tap-cares-detail__section-h">Runs that used it</h3>
+        {% if runs %}
+        <div class="tap-cares-detail__history-wrap">
+            <table class="tap-cares-detail__history">
+                <thead>
+                    <tr><th>Run</th><th>Status</th><th>Revision</th><th>Enqueued</th><th>Finished</th><th>Summary</th></tr>
+                </thead>
+                <tbody>
+                    {% for run in runs %}
+                    <tr class="tap-cares-detail__history-row {% if run.is_failed %}tap-cares-detail__history-row--err{% endif %}">
+                        <td>{% if run.url %}<a class="tap-cares-detail__run-link" href="{{ run.url }}">{{ run.name }}</a>{% else %}{{ run.name }}{% endif %}{% if run.run_mode == "self_test_only" %} <span class="tap-cares-config__kind">self-test</span>{% endif %}</td>
+                        <td>
+                            {% if run.refused %}<span class="tap-cares-pill tap-cares-pill--warn" title="Refused at the limit; it never ran">refused</span>
+                            {% elif run.is_successful %}<span class="tap-cares-pill tap-cares-pill--ok">{{ run.status_display }}</span>
+                            {% elif run.is_failed %}<span class="tap-cares-pill tap-cares-pill--err">{{ run.status_display }}</span>
+                            {% elif run.is_running %}<span class="tap-cares-pill tap-cares-pill--running">{{ run.status_display }}</span>
+                            {% else %}<span class="tap-cares-pill tap-cares-pill--neutral">{{ run.status_display }}</span>{% endif %}
+                        </td>
+                        <td>{% if run.history_id %}<a href="{{ run.revision_url }}">v{{ run.version }}</a>{% else %}<span class="tap-cares-config-cell__rev" title="No revision was bound: refused at the limit, ended before it read one, or not started yet">no revision</span>{% endif %}</td>
+                        <td>{{ run.enqueued_at|tap_localtime }}</td>
+                        <td>{{ run.finished_at|tap_localtime }}</td>
+                        <td class="tap-cares-detail__summary-cell" title="{{ run.summary }}">{{ run.summary|truncatechars:80|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="tap-cares-detail__empty">No run has used this configuration yet.</div>
+        {% endif %}
+
+        <p class="tap-cares-detail__back">
+            <a href="/administrivia/cares/configurations">← All run configurations</a>
+            · <a href="/administrivia/cares">CARES homepage</a>
+        </p>
+    {% endif %}
+</div>

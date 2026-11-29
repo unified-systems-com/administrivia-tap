@@ -1,0 +1,55 @@
+<div class="tap-panel tap-panel--cares-run-configuration">
+    {% if not panel.config.hide_header %}{% include "tap_web/panel_header.html" %}{% endif %}
+
+    {% if mode == "edit" and configuration %}
+        <h2 class="tap-cares-detail__name">Edit {{ configuration.name }}</h2>
+        {% include "administrivia/partials/seeded_warning.html" %}
+    {% elif mode == "create" %}
+        <h2 class="tap-cares-detail__name">New run configuration{% if component %} of <code>{{ component }}</code>{% endif %}</h2>
+    {% endif %}
+
+    {% if editor_error %}
+        <div class="tap-cares-detail__error">{{ editor_error }}</div>
+    {% elif form %}
+        <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?{% if mode == 'edit' %}entity_id={{ configuration.entity_id }}{% else %}component={{ component|urlencode }}{% endif %}"
+              hx-target="closest .tap-panel"
+              hx-swap="outerHTML"
+              hx-disabled-elt="find button[type=submit]"
+              class="tap-cares-config__form">
+            {% csrf_token %}
+            {% if fallback_reason %}<div class="tap-cares-config__flag tap-cares-config__flag--warn">The settings are edited as raw JSON: {{ fallback_reason }}</div>{% endif %}
+            {% if form.non_field_errors %}
+            <div class="tap-cares-config__flag tap-cares-config__flag--err" role="alert">
+                {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+            </div>
+            {% endif %}
+            {% if editor_template %}
+                {% include editor_template %}
+            {% else %}
+                {% for field in form %}
+                <div class="tap-cares-config__field {% if field.errors %}tap-cares-config__field--err{% endif %}"{% if field.is_hidden %} hidden{% endif %}>
+                    {% if not field.is_hidden %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{% endif %}
+                    {{ field }}
+                    {% if field.help_text %}<p class="tap-cares-config__note">{{ field.help_text }}</p>{% endif %}
+                    {% for e in field.errors %}<p class="tap-cares-config__field-error" role="alert">{{ e }}</p>{% endfor %}
+                </div>
+                {% endfor %}
+            {% endif %}
+            <div class="tap-cares-config__actions">
+                <button type="submit" class="tap-cares-config__save-btn">{% if mode == "edit" %}Save{% else %}Create configuration{% endif %}</button>
+                {% if mode == "edit" %}<a href="{{ configuration.url }}">Cancel</a>{% else %}<a href="/administrivia/cares/configurations">Cancel</a>{% endif %}
+            </div>
+        </form>
+    {% elif mode == "create" %}
+        <p class="tap-cares-config__note">Pick the collector or emitter to configure. Only components that declare a settings schema are listed; a not-configurable component runs with the one configuration its plugin ships.</p>
+        {% if components %}
+        <ul class="tap-cares-config__pick">
+            {% for c in components %}
+            <li><a href="{{ c.url }}">{{ c.name }}</a> <span class="tap-cares-config__kind">{{ c.kind }}</span> <code>{{ c.registry_key }}</code></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="tap-cares-detail__empty">No configurable collector or emitter is registered.</div>
+        {% endif %}
+    {% endif %}
+</div>

@@ -1,0 +1,6 @@
+{% comment %}
+The seeded-configuration warning (req-tap-cares-runconfig-web-6): on the configuration page and on
+its edit form. It names the source and says the next boot overwrites edits; saving stays allowed.
+{% endcomment %}{% if seeded %}<div class="tap-cares-config__seeded" role="note">
+    <strong>Seeded configuration.</strong> {% if create_url %}{{ seeded.lead }}<a href="{{ create_url }}">create a new configuration</a>.{% else %}{{ seeded.text }}{% endif %}
+</div>{% endif %}

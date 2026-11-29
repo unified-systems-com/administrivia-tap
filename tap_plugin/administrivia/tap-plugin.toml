@@ -14,6 +14,7 @@ batch-viewer-page = "grift/batch-viewer-page.grift.json"
 batches-list-page = "grift/batches-list-page.grift.json"
 plugins-page = "grift/plugins-page.grift.json"
 plugin-detail-page = "grift/plugin-detail-page.grift.json"
+cares-run-configurations = "grift/cares-run-configurations.grift.json"
 
 [[boot.records]]
 name = "ci"

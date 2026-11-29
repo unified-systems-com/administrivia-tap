@@ -35,6 +35,10 @@
                 <dd><code>{{ job.entity_id }}</code></dd>
             </div>
             <div class="tap-cares-run__meta-row">
+                <dt>Configuration</dt>
+                <dd>{% include "administrivia/partials/configuration_cell.html" with cell=job.configuration %}</dd>
+            </div>
+            <div class="tap-cares-run__meta-row">
                 <dt>Enqueued</dt>
                 <dd>{{ job.enqueued_at|tap_localtime }}</dd>
             </div>

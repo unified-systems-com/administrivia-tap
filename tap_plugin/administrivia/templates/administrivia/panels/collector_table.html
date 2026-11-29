@@ -37,6 +37,7 @@
         </div>
     </div>
 
+    <p class="tap-cares-collectors__configs-link"><a href="/administrivia/cares/configurations">All run configurations →</a></p>
     {% if collector_rows %}
     <div class="tap-cares-collectors__table-wrap">
         <table class="tap-cares-collectors__table">
@@ -85,33 +86,60 @@
                         {{ row.last_summary|truncatechars:80|default:"—" }}
                     </td>
                     <td class="tap-cares-collectors__action-col">
-                        <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/"
-                              hx-target="closest .tap-panel"
-                              hx-swap="outerHTML"
-                              class="tap-cares-collectors__form">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="self_test">
-                            <input type="hidden" name="collector_entity_id" value="{{ row.entity_id }}">
-                            <button type="submit"
-                                    class="tap-cares-collectors__self-test-btn"
-                                    title="Queue a self-test-only run; view full results on the collector page">
-                                Self-test
-                            </button>
-                        </form>
-                        <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/"
-                              hx-target="closest .tap-panel"
-                              hx-swap="outerHTML"
-                              class="tap-cares-collectors__form">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="run_collector">
-                            <input type="hidden" name="collector_entity_id" value="{{ row.entity_id }}">
-                            <button type="submit"
-                                    class="tap-cares-collectors__run-btn"
-                                    {% if not row.available or row.is_running %}disabled{% endif %}
-                                    title="{% if not row.available %}Runner not registered{% elif row.is_running %}Run already in progress{% else %}Run this collector now{% endif %}">
-                                Run
-                            </button>
-                        </form>
+                        {# Run and Self-test per run configuration (req-tap-cares-runconfig-web-3). #}
+                        {% for cfg in row.configurations %}
+                        <div class="tap-cares-collectors__config">
+                            <a class="tap-cares-collectors__config-name" href="{{ cfg.url }}">{% if cfg.not_configurable %}Not configurable{% else %}{{ cfg.name }}{% endif %}</a>
+                            <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/"
+                                  hx-target="closest .tap-panel"
+                                  hx-swap="outerHTML"
+                                  hx-disabled-elt="find button"
+                                  data-cares-run-key=""
+                                  class="tap-cares-collectors__form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="self_test">
+                                <input type="hidden" name="collector_entity_id" value="{{ row.entity_id }}">
+                                <input type="hidden" name="run_configuration_entity_id" value="{{ cfg.entity_id }}">
+                                <button type="submit"
+                                        class="tap-cares-collectors__self-test-btn"
+                                        title="Queue a self-test-only run of this configuration; view full results on the collector page">
+                                    Self-test
+                                </button>
+                            </form>
+                            <form hx-post="/panel/{{ panel.slug }}--{{ panel.entity_id }}/"
+                                  hx-target="closest .tap-panel"
+                                  hx-swap="outerHTML"
+                                  hx-disabled-elt="find button"
+                                  data-cares-run-key=""
+                                  class="tap-cares-collectors__form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="run">
+                                <input type="hidden" name="collector_entity_id" value="{{ row.entity_id }}">
+                                <input type="hidden" name="run_configuration_entity_id" value="{{ cfg.entity_id }}">
+                                <button type="submit"
+                                        class="tap-cares-collectors__run-btn"
+                                        {% if not row.available or cfg.blocked %}disabled{% endif %}
+                                        title="{% if not row.available %}Runner not registered{% elif cfg.blocked %}{{ cfg.blocking_summary }}{% else %}Run this configuration now{% endif %}">
+                                    Run
+                                </button>
+                            </form>
+                            {% if cfg.blocked %}
+                            <a class="tap-cares-collectors__blocked" href="/administrivia/cares/run?entity_id={{ cfg.blocking_job_id }}"
+                               title="{{ cfg.blocking_summary }}">at its limit: blocked by run {{ cfg.blocking_job_id|truncatechars:13 }}</a>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <div class="tap-cares-collectors__config tap-cares-collectors__config--none">
+                            {% if row.configurable %}
+                                No run configuration yet. <a href="{{ row.create_url }}">Create one</a> to run this collector.
+                            {% else %}
+                                No run configuration: its plugin's seed has not been applied.
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        {% if row.configurable and row.configurations %}
+                        <a class="tap-cares-collectors__config-new" href="{{ row.create_url }}">+ New configuration</a>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}

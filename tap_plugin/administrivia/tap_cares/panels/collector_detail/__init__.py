@@ -12,6 +12,8 @@ Spec: tap_cares/specs/spec-tap-cares-administrivia.md
   req-tap-cares-administrivia-collector-detail
   req-tap-cares-administrivia-run-observability
   req-tap-cares-administrivia-manual-run
+tap_cares/specs/spec-tap-cares-run-configuration.md
+  req-tap-cares-runconfig-web-3 (Run per configuration), -web-4 (configuration column)
 
 Reuses the collector_table panel's run-button POST handling shape; both
 adapter helpers (`run_collection`, `get_collector`) and the Current Deviation
@@ -26,16 +28,21 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.http import HttpResponse
 from django.shortcuts import render
+from tap_plugin.administrivia.tap_cares.run_configurations import (
+    component_configurability,
+    configuration_cells,
+    configuration_choices,
+    create_url,
+    start_run,
+)
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
-    CollectionJobRunMode,
     CollectionJobStatus,
     Collector,
 )
 from tap_cares.registry import get_collector
-from tap_cares.services import run_collection
 from tap_grid.batch import produced_batches_by_producer
 
 if TYPE_CHECKING:
@@ -147,6 +154,8 @@ def _job_rows(collector_entity_id: str) -> list[dict[str, Any]]:
     # (req-grid-edge-produced-batch). One bulk scan across every job in this
     # collector's history keeps the run-history table off an N+1.
     batches_by_job = produced_batches_by_producer([j.entity_id for j in jobs])
+    # The configuration column, linked at the revision each run used (req-tap-cares-runconfig-web-4).
+    config_by_job = configuration_cells(jobs)
 
     rows: list[dict[str, Any]] = []
     for j in jobs:
@@ -181,6 +190,7 @@ def _job_rows(collector_entity_id: str) -> list[dict[str, Any]]:
                 "grift_imported": imported,
                 "grift_skipped": skipped,
                 "summary": j.summary,
+                "configuration": config_by_job[str(j.entity_id)],
                 "is_failed": j.status == CollectionJobStatus.FAILED.value,
                 "is_running": j.status == CollectionJobStatus.RUNNING.value,
                 "is_successful": j.status == CollectionJobStatus.SUCCESSFUL.value,
@@ -242,6 +252,7 @@ def _build_context(collector_entity_id: str, *, run_message: str = "", run_error
     runs = _job_rows(str(collector.entity_id))
     latest = runs[0] if runs else None
     is_running = bool(latest and latest["is_running"])
+    configurations = configuration_choices(collector)
 
     return {
         "collector": {
@@ -254,6 +265,13 @@ def _build_context(collector_entity_id: str, *, run_message: str = "", run_error
             "available": available,
             "readiness": readiness,
             "is_running": is_running,
+            # Run and Self-test are per configuration (req-tap-cares-runconfig-web-3). With exactly
+            # one, the header's Run and the self-test block's button act on it; with several, each
+            # configuration's row carries its own pair.
+            "configurations": configurations,
+            "single_configuration": configurations[0] if len(configurations) == 1 else None,
+            "configurable": component_configurability(collector.collector_registry) == "configurable",
+            "create_url": create_url(collector.collector_registry),
         },
         "latest_run": latest,
         "runs": runs,
@@ -267,8 +285,8 @@ class CollectorDetailPanelType:
     slug = "cares_collector_detail"
     label = "CARES Collector Detail"
     view = "administrivia/panels/collector_detail.html"
-    css: ClassVar[list[str]] = ["administrivia/css/cares_collector_detail.css"]
-    js: ClassVar[list[str]] = []
+    css: ClassVar[list[str]] = ["administrivia/css/cares_collector_detail.css", "administrivia/css/cares_run_configuration.css"]
+    js: ClassVar[list[str]] = ["administrivia/js/cares_run_key.js"]
     editor_view = ""
     config_defaults: ClassVar[dict[str, Any]] = {}
 
@@ -279,38 +297,32 @@ class CollectorDetailPanelType:
 
     @classmethod
     def handle_post(cls, panel: Panel, request: HttpRequest) -> HttpResponse:
-        """Run / Self-test button POST handler.
+        """Per-configuration Run / Self-test POST handler (req-tap-cares-runconfig-web-3).
 
         Form fields:
-          action="run_collector" | "self_test"
+          action="run" | "self_test"
           collector_entity_id=<uuid>
+          run_configuration_entity_id=<uuid>
+          idempotency_key=<minted by the browser, static/administrivia/js/cares_run_key.js>
 
-        Both actions go through `run_collection` — the sole creator of
-        `CollectionJob` rows (req-tap-cares-collector-job-model-18). `run`
-        creates a `full` job; `self_test` creates a `self_test_only` job
-        (req-tap-cares-collector-self-test-16). The panel never calls
-        `self_test_collector` directly; readiness is read from the latest
-        persisted `CollectionJob.self_test` and surfaced via the polled
-        self-test block (req-tap-cares-administrivia-collector-readiness-1/-7).
+        Both actions go through `run_collection` with the chosen configuration, the sole creator
+        of `CollectionJob` rows (req-tap-cares-collector-job-model-18). The panel never calls
+        `self_test_collector`; readiness is read from the latest persisted
+        `CollectionJob.self_test` and surfaced by the polled self-test block
+        (req-tap-cares-administrivia-collector-readiness-1/-7).
 
-        The Run action applies a courtesy gate from the latest persisted
-        self-test (refuse a known-non-runnable collector); phase-1 of the run
-        is the authoritative gate (req-tap-cares-collector-self-test-10), so a
-        stale/unknown readiness still enqueues and fails visibly in-job if not
-        ready.
+        Run keeps the courtesy gate from the latest persisted self-test (refuse a
+        known-non-runnable collector); phase 1 of the run is the authoritative gate
+        (req-tap-cares-collector-self-test-10).
 
         Current Deviation (v0): direct call to run_collection. See
         req-tap-cares-collector-run-collection.
         """
         run_message = ""
         run_error = ""
-
         action = request.POST.get("action", "")
         collector_entity_id = request.POST.get("collector_entity_id", "")
-
-        if action not in {"run_collector", "self_test"}:
-            run_error = f"Unknown action '{action}'."
-        elif not collector_entity_id:
+        if not collector_entity_id:
             run_error = "Missing collector_entity_id."
         else:
             try:
@@ -318,49 +330,21 @@ class CollectorDetailPanelType:
             except Collector.DoesNotExist:
                 run_error = f"Collector '{collector_entity_id}' not found."
             else:
-                if action == "self_test":
-                    try:
-                        job = run_collection(
-                            collector,
-                            run_mode=CollectionJobRunMode.SELF_TEST_ONLY,
-                            manual_run=True,
-                            manual_run_source="administrivia.collector_detail.self_test",
-                        )
-                    except Exception as exc:  # noqa: BLE001
-                        logger.exception(
-                            "[050f] self-test run_collection failed for collector %s",
-                            collector.entity_id,
-                        )
-                        run_error = f"Failed to queue self-test: {type(exc).__name__}: {exc}"
-                    else:
-                        run_message = (
-                            f"Self-test queued for '{collector.name}' "
-                            f"(job {job.get_status_display()}). "
-                            f"Results appear below as it completes."
-                        )
+                readiness = _readiness_from_persisted(_latest_self_test(str(collector.entity_id)))
+                if action == "run" and readiness["known"] and not readiness["runnable"]:
+                    run_error = (
+                        f"Collector '{collector.name}' last self-test was "
+                        f"{readiness['status']}: {readiness['summary']} "
+                        f"Run a Self-test once it is addressed."
+                    )
                 else:
-                    readiness = _readiness_from_persisted(_latest_self_test(str(collector.entity_id)))
-                    if readiness["known"] and not readiness["runnable"]:
-                        run_error = (
-                            f"Collector '{collector.name}' last self-test was "
-                            f"{readiness['status']}: {readiness['summary']} "
-                            f"Run a Self-test once it is addressed."
-                        )
-                    else:
-                        try:
-                            job = run_collection(
-                                collector,
-                                manual_run=True,
-                                manual_run_source="administrivia.collector_detail",
-                            )
-                        except Exception as exc:  # noqa: BLE001
-                            logger.exception(
-                                "[63e0] run_collection failed for collector %s",
-                                collector.entity_id,
-                            )
-                            run_error = f"Failed to enqueue: {type(exc).__name__}: {exc}"
-                        else:
-                            run_message = f"Triggered '{collector.name}'. Latest job: " f"{job.get_status_display()}."
+                    run_message, run_error = start_run(
+                        collector,
+                        configuration_entity_id=request.POST.get("run_configuration_entity_id", ""),
+                        action=action,
+                        idempotency_key=request.POST.get("idempotency_key", ""),
+                        source="administrivia.collector_detail",
+                    )
 
         # Re-render with the same entity_id so the page state updates.
         ctx = _build_context(collector_entity_id, run_message=run_message, run_error=run_error)
