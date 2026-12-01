@@ -112,8 +112,9 @@ def test_a_running_run_whose_task_has_not_started_reads_queued() -> None:
     assert outcome_of(_job(status="running", task_started_at=None)) == "queued"
     assert outcome_of(_job(status="running", task_started_at=WHEN)) == "running"
     assert run_fields(_job(status="running"))["is_running"] is True
-    # An emission run has no queue stage of its own: running is running.
-    assert outcome_of(EmissionJob(name="e", status="running")) == "running"
+    # An emission run records its task's start the same way (tap_cares/emission.py).
+    assert outcome_of(EmissionJob(name="e", status="running", task_started_at=None)) == "queued"
+    assert outcome_of(EmissionJob(name="e", status="running", task_started_at=WHEN)) == "running"
 
 
 @pytest.mark.spec("req-tap-cares-run-mopup")

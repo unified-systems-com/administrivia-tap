@@ -49,8 +49,10 @@ class _Ready:
     def self_test(cls, config: CollectorConfig) -> CollectorSelfTestResult:
         return CollectorSelfTestResult.from_checks([check_pass("READY", "ready")], summary="ready")
 
-    def run(self) -> None:
-        return None
+    def run(self, ctx: Any) -> None:
+        # The run convention (req-tap-cares-run-conclusion-2): a run declares its scopes or that it
+        # has none; this test collector collects nothing.
+        ctx.report.declare_no_scopes()
 
 
 class ConfigurableCollector(_Ready, CollectorBase):

@@ -7,8 +7,8 @@ a run's outcome was.
 Core's rules (tap_cares/specs/spec-tap-cares-run.md):
 
 - `status` is one of `running`, `complete`, `failed`, `abandoned` (req-tap-cares-run-lifecycle). A
-  collection run whose task has not started is `running` with `task_started_at` empty, shown here as
-  queued (req-tap-cares-run-collection-job).
+  run whose task has not started is `running` with `task_started_at` empty, shown here as queued
+  (req-tap-cares-run-collection-job).
 - `conclusion` says whether the run did what it was asked: `complete`, `partial` or `failed`, with a
   `conclusion_reason` code for the last two; empty while running (req-tap-cares-run-conclusion). A
   good run is `conclusion == complete`; `status == complete` alone never means that
@@ -48,7 +48,7 @@ def outcome_of(run: Any) -> str:
     """
     status = run.status
     if status == RunStatus.RUNNING.value:
-        # Only a collection run records when its task started; an emission run starts in its task.
+        # Collection and emission runs both record when their task started (`task_started_at`).
         if hasattr(run, "task_started_at") and run.task_started_at is None:
             return "queued"
         return "running"
