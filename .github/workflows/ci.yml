@@ -31,8 +31,10 @@ jobs:
     # CANDIDATE PIN, NOT FOR MERGE: the run-report cut-over (tap session/hard-things-runjob) is tested
     # against that core branch's head until core cuts its release. Before merge, `uses:` moves to the
     # release commit, `harness_ref` is deleted, and the manifest floor moves to the release
-    # (req-tap-plugin-extdev-repo-ci-7: an override is never a PR default).
+    # (req-tap-plugin-extdev-repo-ci-7: an override is never a PR default). The harness resolver
+    # takes a ref name, not a bare commit, so `harness_ref` names the candidate branch; the report
+    # back to core names the commit it ran on.
     uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@57ee8125b49412c691af825fbae109e934016aa1
     with:
       plugin_slug: administrivia
-      harness_ref: 57ee8125b49412c691af825fbae109e934016aa1
+      harness_ref: session/hard-things-runjob
