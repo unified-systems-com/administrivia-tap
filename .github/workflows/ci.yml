@@ -28,6 +28,11 @@ jobs:
     # Pinned to tap v0.6.3 (cb08e4dc), the manifest floor (0.6.3 carries the plugin-ci fix, tap#1433): the run-configuration reads and the
     # generic editor the CARES pages import first ship in 0.6.2 (tap#1417, tap#1428). Renovate
     # does not track this pin; move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@cb08e4dc1de4385eb07c7af41bb66cc5cf00458f
+    # CANDIDATE PIN, NOT FOR MERGE: the run-report cut-over (tap session/hard-things-runjob) is tested
+    # against that core branch's head until core cuts its release. Before merge, `uses:` moves to the
+    # release commit, `harness_ref` is deleted, and the manifest floor moves to the release
+    # (req-tap-plugin-extdev-repo-ci-7: an override is never a PR default).
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@57ee8125b49412c691af825fbae109e934016aa1
     with:
       plugin_slug: administrivia
+      harness_ref: 57ee8125b49412c691af825fbae109e934016aa1

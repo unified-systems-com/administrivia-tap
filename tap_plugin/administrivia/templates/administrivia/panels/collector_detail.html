@@ -176,20 +176,12 @@
         {% if latest_run %}
             <div class="tap-cares-detail__latest">
                 <div>
-                    <span class="tap-cares-detail__latest-label">Status</span>
-                    {% if latest_run.is_successful %}
-                        <span class="tap-cares-pill tap-cares-pill--ok">{{ latest_run.status_display }}</span>
-                    {% elif latest_run.is_failed %}
-                        <span class="tap-cares-pill tap-cares-pill--err">{{ latest_run.status_display }}</span>
-                    {% elif latest_run.is_running %}
-                        <span class="tap-cares-pill tap-cares-pill--running">{{ latest_run.status_display }}</span>
-                    {% else %}
-                        <span class="tap-cares-pill tap-cares-pill--neutral">{{ latest_run.status_display }}</span>
-                    {% endif %}
+                    <span class="tap-cares-detail__latest-label">Outcome</span>
+                    {% include "administrivia/partials/run_outcome_pill.html" with r=latest_run show_reason=True %}
                 </div>
                 <div>
-                    <span class="tap-cares-detail__latest-label">Started</span>
-                    {{ latest_run.started_at|tap_localtime }}
+                    <span class="tap-cares-detail__latest-label">Task started</span>
+                    {{ latest_run.task_started_at|tap_localtime }}
                 </div>
                 <div>
                     <span class="tap-cares-detail__latest-label">Finished</span>
@@ -200,7 +192,7 @@
                     {{ latest_run.duration|default:"—" }}
                 </div>
                 {% if latest_run.summary %}
-                <div class="tap-cares-detail__latest-summary {% if latest_run.is_failed %}tap-cares-detail__latest-summary--err{% endif %}">
+                <div class="tap-cares-detail__latest-summary {% if latest_run.is_failed or latest_run.is_partial %}tap-cares-detail__latest-summary--err{% endif %}">
                     <span class="tap-cares-detail__latest-label">Summary</span>
                     <span class="tap-cares-detail__summary-text">{{ latest_run.summary }}</span>
                 </div>
@@ -220,7 +212,7 @@
                         <th>Status</th>
                         <th>Configuration</th>
                         <th>Enqueued</th>
-                        <th>Started</th>
+                        <th>Task started</th>
                         <th>Finished</th>
                         <th>Duration</th>
                         <th>Task Result ID</th>
@@ -237,19 +229,11 @@
                                title="Open full run detail">{{ run.name }}</a>
                         </td>
                         <td>
-                            {% if run.is_successful %}
-                                <span class="tap-cares-pill tap-cares-pill--ok">{{ run.status_display }}</span>
-                            {% elif run.is_failed %}
-                                <span class="tap-cares-pill tap-cares-pill--err">{{ run.status_display }}</span>
-                            {% elif run.is_running %}
-                                <span class="tap-cares-pill tap-cares-pill--running">{{ run.status_display }}</span>
-                            {% else %}
-                                <span class="tap-cares-pill tap-cares-pill--neutral">{{ run.status_display }}</span>
-                            {% endif %}
+                            {% include "administrivia/partials/run_outcome_pill.html" with r=run %}
                         </td>
                         <td>{% include "administrivia/partials/configuration_cell.html" with cell=run.configuration %}</td>
                         <td>{{ run.enqueued_at|tap_localtime }}</td>
-                        <td>{{ run.started_at|tap_localtime }}</td>
+                        <td>{{ run.task_started_at|tap_localtime }}</td>
                         <td>{{ run.finished_at|tap_localtime }}</td>
                         <td>{{ run.duration|default:"—" }}</td>
                         <td><code class="tap-cares-detail__task-result">{{ run.task_result_id|default:"—" }}</code></td>

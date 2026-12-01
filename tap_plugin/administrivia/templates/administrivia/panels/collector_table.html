@@ -29,6 +29,10 @@
             <div class="tap-cares-summary__label">Failed last</div>
             <div class="tap-cares-summary__value">{{ collector_summary.failed_last }}</div>
         </div>
+        <div class="tap-cares-summary__tile {% if collector_summary.partial_last %}tap-cares-summary__tile--warn{% endif %}">
+            <div class="tap-cares-summary__label">Partial last</div>
+            <div class="tap-cares-summary__value">{{ collector_summary.partial_last }}</div>
+        </div>
         <div class="tap-cares-summary__tile">
             <div class="tap-cares-summary__label">Last success</div>
             <div class="tap-cares-summary__value">
@@ -61,20 +65,14 @@
                     <td class="tap-cares-collectors__desc">{{ row.description }}</td>
                     <td>
                         {% if row.is_running %}
-                            <span class="tap-cares-pill tap-cares-pill--running">running</span>
-                        {% elif row.current_status_display %}
-                            <span class="tap-cares-pill tap-cares-pill--neutral">{{ row.current_status_display }}</span>
+                            {% include "administrivia/partials/run_outcome_pill.html" with r=row.current %}
                         {% else %}
                             <span class="tap-cares-pill tap-cares-pill--idle">idle</span>
                         {% endif %}
                     </td>
                     <td>
-                        {% if row.last_run_status == "SUCCESSFUL" %}
-                            <span class="tap-cares-pill tap-cares-pill--ok">successful</span>
-                        {% elif row.last_run_status == "FAILED" %}
-                            <span class="tap-cares-pill tap-cares-pill--err">failed</span>
-                        {% elif row.last_run_status %}
-                            <span class="tap-cares-pill tap-cares-pill--neutral">{{ row.last_run_status_display }}</span>
+                        {% if row.last_run %}
+                            {% include "administrivia/partials/run_outcome_pill.html" with r=row.last_run %}
                         {% else %}
                             <span class="tap-cares-pill tap-cares-pill--idle">never run</span>
                         {% endif %}

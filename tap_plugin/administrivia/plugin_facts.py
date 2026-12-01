@@ -433,7 +433,10 @@ def _collectors_for(slug: str) -> tuple[list[CollectorFact], str]:
     list is ignorance, not absence — logging the failure does not make "ships no collectors"
     a true statement, so the reason travels to the surface.
     """
+    from tap_plugin.administrivia.tap_cares.run_view import outcome_of
+
     from tap_cares.models import CollectionJob, Collector
+    from tap_cares.run_report import summary_of
     from tap_grid.models import Edge
 
     try:
@@ -468,12 +471,13 @@ def _collectors_for(slug: str) -> tuple[list[CollectorFact], str]:
                 name=c.name,
                 registry_key=registry_key,
                 local_key=local_key,
-                last_status=latest.status if latest else "",
+                # The run's outcome, read from its conclusion once it closes (req-tap-cares-run-conclusion).
+                last_status=outcome_of(latest) if latest else "",
                 last_status_label=(
-                    latest.get_status_display() if latest else ("never run" if runs_ok else "run history not observable")
+                    outcome_of(latest) if latest else ("never run" if runs_ok else "run history not observable")
                 ),
-                last_run_at=(latest.finished_at or latest.started_at or latest.enqueued_at) if latest else None,
-                last_summary=latest.summary if latest else "",
+                last_run_at=(latest.finished_at or latest.task_started_at or latest.enqueued_at) if latest else None,
+                last_summary=summary_of(latest) if latest else "",
                 run_count=len(job_ids),
                 runs_observable=runs_ok,
                 runs_reason="" if runs_ok else RUNS_UNREADABLE,
@@ -491,6 +495,7 @@ def _emitters_for(slug: str) -> tuple[list[EmitterFact], str]:
     emitters".
     """
     from django.db.models import F
+    from tap_plugin.administrivia.tap_cares.run_view import outcome_of
 
     from tap_cares.models import EmissionJob, Emitter
     from tap_grid.models import Edge
@@ -529,9 +534,9 @@ def _emitters_for(slug: str) -> tuple[list[EmitterFact], str]:
                 name=e.name,
                 registry_key=registry_key,
                 local_key=local_key,
-                last_status=latest.status if latest else "",
+                last_status=outcome_of(latest) if latest else "",
                 last_status_label=(
-                    latest.get_status_display()
+                    outcome_of(latest)
                     if latest
                     else ("never run" if runs_ok else "run history not observable")
                 ),

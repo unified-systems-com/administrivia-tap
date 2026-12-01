@@ -486,7 +486,7 @@ class TestList:
         assert {str(cfg.entity_id), str(fixed_id)} <= set(rows)
         eu = rows[str(cfg.entity_id)]
         assert (eu["component"], eu["schema_version"], eu["valid"]) == (CONF, 1, True)
-        assert eu["last_status"] and eu["failure_streak"] == 0
+        assert eu["last_run"] and eu["last_run"]["outcome"] and eu["failure_streak"] == 0
         assert rows[str(fixed_id)]["not_configurable"] is True
         html = _html(RunConfigurationListPanelType, panel, ctx)
         assert "Failure streak" in html and "Not configurable" in html

@@ -15,7 +15,7 @@
                     <th>Schema version</th>
                     <th>Valid</th>
                     <th>Last success</th>
-                    <th>Last status</th>
+                    <th>Last outcome</th>
                     <th>Failure streak</th>
                 </tr>
             </thead>
@@ -33,10 +33,8 @@
                     </td>
                     <td>{% if row.last_success_at %}{% if row.component_kind == "collector" %}<a href="/administrivia/cares/run?entity_id={{ row.last_success_job_id }}">{{ row.last_success_at|tap_localtime }}</a>{% else %}{{ row.last_success_at|tap_localtime }}{% endif %}{% else %}—{% endif %}</td>
                     <td>
-                        {% if not row.last_status %}<span class="tap-cares-pill tap-cares-pill--idle">never run</span>
-                        {% elif row.last_status_ok %}<span class="tap-cares-pill tap-cares-pill--ok">{{ row.last_status|lower }}</span>
-                        {% elif row.last_status_failed %}<span class="tap-cares-pill tap-cares-pill--err">{{ row.last_status|lower }}</span>
-                        {% else %}<span class="tap-cares-pill tap-cares-pill--neutral">{{ row.last_status|lower }}</span>{% endif %}
+                        {% if not row.last_run %}<span class="tap-cares-pill tap-cares-pill--idle">never run</span>
+                        {% else %}{% include "administrivia/partials/run_outcome_pill.html" with r=row.last_run %}{% endif %}
                     </td>
                     <td class="tap-cares-config__streak {% if row.failure_streak %}tap-cares-config__streak--hot{% endif %}">{{ row.failure_streak }}</td>
                 </tr>

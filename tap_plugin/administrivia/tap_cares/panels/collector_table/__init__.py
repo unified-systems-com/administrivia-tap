@@ -30,11 +30,11 @@ from tap_plugin.administrivia.tap_cares.run_configurations import (
     create_url,
     start_run,
 )
+from tap_plugin.administrivia.tap_cares.run_view import run_fields
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
-    CollectionJobStatus,
     Collector,
 )
 from tap_cares.registry import get_collector
@@ -101,13 +101,13 @@ def _row_for_collector(collector: Collector) -> dict[str, Any]:
         "registry_key": collector.collector_registry,
         "source_plugin": _scope_from_registry_key(collector.collector_registry),
         "available": _runner_available(collector.collector_registry),
-        "current_status": latest.status if latest is not None else "",
-        "current_status_display": latest.get_status_display() if latest is not None else "",
-        "last_run_status": latest_finished.status if latest_finished is not None else "",
-        "last_run_status_display": latest_finished.get_status_display() if latest_finished is not None else "",
+        # The latest run's outcome (queued or running while in flight), and the latest finished run's
+        # outcome read from its conclusion (req-tap-cares-run-conclusion), via the shared run view.
+        "current": run_fields(latest) if latest is not None else None,
+        "last_run": run_fields(latest_finished) if latest_finished is not None else None,
         "last_run_at": latest_finished.finished_at if latest_finished is not None else None,
-        "last_summary": latest_finished.summary if latest_finished is not None else "",
-        "is_running": bool(latest is not None and latest.status == CollectionJobStatus.RUNNING.value),
+        "last_summary": run_fields(latest_finished)["summary"] if latest_finished is not None else "",
+        "is_running": bool(latest is not None and run_fields(latest)["is_running"]),
         # Run and Self-test are per configuration (req-tap-cares-runconfig-web-3); a
         # not-configurable collector's one entry is its seeded configuration.
         "configurations": configuration_choices(collector),
@@ -125,13 +125,12 @@ def _build_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     available = sum(1 for r in rows if r["available"])
     missing = total - available
     running = sum(1 for r in rows if r["is_running"])
-    failed_last = sum(1 for r in rows if r["last_run_status"] == CollectionJobStatus.FAILED.value)
+    # Failed last: the last finished run failed or was abandoned. Partial last: it finished but
+    # concluded partial. Last success: the newest finished run that concluded complete.
+    failed_last = sum(1 for r in rows if r["last_run"] and r["last_run"]["is_failed"])
+    partial_last = sum(1 for r in rows if r["last_run"] and r["last_run"]["is_partial"])
     last_success_at = max(
-        (
-            r["last_run_at"]
-            for r in rows
-            if r["last_run_status"] == CollectionJobStatus.SUCCESSFUL.value and r["last_run_at"] is not None
-        ),
+        (r["last_run_at"] for r in rows if r["last_run"] and r["last_run"]["is_good"] and r["last_run_at"] is not None),
         default=None,
     )
     return {
@@ -140,6 +139,7 @@ def _build_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "missing": missing,
         "running": running,
         "failed_last": failed_last,
+        "partial_last": partial_last,
         "last_success_at": last_success_at,
     }
 

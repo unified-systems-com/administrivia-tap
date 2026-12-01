@@ -253,7 +253,7 @@ meets first without this template knowing the graph exists.
                 <a class="tap-pd__card-title" href="/administrivia/cares/collector?entity_id={{ c.entity_id }}">{{ c.name }}</a>
                 <code class="tap-pd__card-key">{{ c.registry_key }}</code>
                 <div class="tap-pd__card-foot">
-                    <span class="tap-pill tap-pill--{% if not c.runs_observable %}warn{% elif c.last_status == 'successful' %}ok{% elif c.last_status == 'failed' %}err{% else %}neutral{% endif %}"
+                    <span class="tap-pill tap-pill--{% if not c.runs_observable %}warn{% elif c.last_status == 'complete' %}ok{% elif c.last_status == 'partial' %}warn{% elif c.last_status == 'failed' or c.last_status == 'abandoned' %}err{% else %}neutral{% endif %}"
                           {% if c.runs_reason %}title="{{ c.runs_reason }}"{% endif %}>{{ c.last_status_label }}</span>
                     {% if c.last_run_at %}<span class="tap-pd__when">{{ c.last_run_at|tap_localtime }}</span>{% endif %}
                     {% if c.runs_observable %}<span class="tap-pd__runs">{{ c.run_count }} run{{ c.run_count|pluralize }}</span>{% endif %}
@@ -279,7 +279,7 @@ meets first without this template knowing the graph exists.
                 <span class="tap-pd__card-title tap-pd__card-title--plain">{{ e.name }} <span class="tap-pd__kind">emitter</span></span>
                 <code class="tap-pd__card-key">{{ e.registry_key }}</code>
                 <div class="tap-pd__card-foot">
-                    <span class="tap-pill tap-pill--{% if not e.runs_observable %}warn{% elif e.last_status == 'complete' %}ok{% elif e.last_status == 'failed' or e.last_status == 'abandoned' %}err{% else %}neutral{% endif %}"
+                    <span class="tap-pill tap-pill--{% if not e.runs_observable %}warn{% elif e.last_status == 'complete' %}ok{% elif e.last_status == 'partial' %}warn{% elif e.last_status == 'failed' or e.last_status == 'abandoned' %}err{% else %}neutral{% endif %}"
                           {% if e.runs_reason %}title="{{ e.runs_reason }}"{% endif %}>{{ e.last_status_label }}</span>
                     {% if e.last_status and e.last_dry_run %}<span class="tap-pd__when" title="The last run did not send: its configuration was unarmed or its arming was stale">dry run</span>{% endif %}
                     {% if e.last_run_at %}<span class="tap-pd__when">{{ e.last_run_at|tap_localtime }}</span>{% endif %}
