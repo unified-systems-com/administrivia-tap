@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 from django.template.loader import render_to_string
-from tap_plugin.administrivia.tap_cares.run_view import is_good, outcome_of, report_view, run_fields
+from tap_plugin.administrivia.tap_cares.run_view import is_good, outcome_of, outcome_pill, report_view, run_fields
 
 from tap_cares.models import CollectionJob, EmissionJob
 
@@ -90,6 +90,21 @@ def test_only_a_complete_conclusion_is_a_good_run() -> None:
     # A run that closed complete but concluded failed did not do what it was asked.
     failed = _job(status="complete", conclusion="failed", conclusion_reason="scope_failed")
     assert (outcome_of(failed), is_good(failed), run_fields(failed)["pill"]) == ("failed", False, "err")
+
+
+@pytest.mark.spec("req-tap-cares-runconfig-web-5")
+def test_the_configuration_list_pill_reads_the_summarys_conclusion() -> None:
+    """Core's RunStatusSummary carries the last run's conclusion; the list's pill reads it."""
+    partial = outcome_pill("complete", "partial", "scope_partial")
+    assert (partial["outcome"], partial["pill"], partial["is_good"], partial["conclusion_reason"]) == (
+        "partial",
+        "warn",
+        False,
+        "scope_partial",
+    )
+    assert outcome_pill("complete", "complete")["is_good"] is True
+    assert outcome_pill("abandoned", "failed", "abandoned")["outcome"] == "abandoned"
+    assert outcome_pill("running", "")["outcome"] == "running"
 
 
 @pytest.mark.spec("req-tap-cares-run-collection-job")

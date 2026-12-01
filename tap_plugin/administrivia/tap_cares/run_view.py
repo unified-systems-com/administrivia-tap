@@ -64,6 +64,27 @@ def is_good(run: Any) -> bool:
     return run.status == RunStatus.COMPLETE.value and run.conclusion == RunConclusion.COMPLETE.value
 
 
+def outcome_pill(status: str, conclusion: str, conclusion_reason: str = "") -> dict[str, Any]:
+    """The outcome pill from a status and conclusion alone, for a read that carries no run node.
+
+    The configuration list gets these from core's `RunStatusSummary` (`last_run_status`,
+    `last_run_conclusion`, `last_run_conclusion_reason`), which does not say whether a running run's
+    task has started, so a running run reads as running there, never queued.
+    """
+    if status == RunStatus.RUNNING.value:
+        outcome = "running"
+    elif status in (RunStatus.ABANDONED.value, RunStatus.FAILED.value):
+        outcome = status
+    else:
+        outcome = conclusion or status
+    return {
+        "outcome": outcome,
+        "pill": _PILL.get(outcome, "neutral"),
+        "conclusion_reason": conclusion_reason,
+        "is_good": status == RunStatus.COMPLETE.value and conclusion == RunConclusion.COMPLETE.value,
+    }
+
+
 def run_fields(run: Any) -> dict[str, Any]:
     """The outcome fields every CARES panel shows for one run."""
     outcome = outcome_of(run)

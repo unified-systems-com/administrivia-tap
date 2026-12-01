@@ -34,7 +34,7 @@ jobs:
     # (req-tap-plugin-extdev-repo-ci-7: an override is never a PR default). The harness resolver
     # takes a ref name, not a bare commit, so `harness_ref` names the candidate branch; the report
     # back to core names the commit it ran on.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@57ee8125b49412c691af825fbae109e934016aa1
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@bf99288c80a9803a9f5dbde1175c879985fe965b
     with:
       plugin_slug: administrivia
       harness_ref: session/hard-things-runjob

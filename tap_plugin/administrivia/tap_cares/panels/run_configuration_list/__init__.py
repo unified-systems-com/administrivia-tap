@@ -23,9 +23,9 @@ from tap_plugin.administrivia.tap_cares.run_configurations import (
     CONFIGURATION_CREATE_PAGE,
     configuration_url,
 )
-from tap_plugin.administrivia.tap_cares.run_view import run_fields
+from tap_plugin.administrivia.tap_cares.run_view import outcome_pill
 
-from tap_cares.models import CollectionJob, EmissionJob, RunConfiguration
+from tap_cares.models import RunConfiguration
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -44,20 +44,10 @@ def build_rows() -> list[dict[str, Any]]:
         return []
     states = configuration_states(configs)
     statuses = run_status(configs)
-    # The summary carries the last run's status but not its conclusion, and a run that closed
-    # `complete` may have concluded partial (req-tap-cares-run-conclusion-9). So the last runs are
-    # read back by id, one query per kind, and shown through the shared run view.
-    last_ids = [st.last_run_job_id for st in statuses.values() if st.last_run_job_id]
-    last_runs: dict[Any, Any] = {
-        j.entity_id: j
-        for model in (CollectionJob, EmissionJob)
-        for j in model.objects.filter(entity_id__in=last_ids)  # type: ignore[attr-defined]  # BaseModel manager
-    }
     rows: list[dict[str, Any]] = []
     for config in configs:
         state = states[config.entity_id]
         status = statuses.get(config.entity_id)
-        last_run = last_runs.get(status.last_run_job_id) if status is not None else None
         rows.append(
             {
                 "entity_id": str(config.entity_id),
@@ -82,7 +72,17 @@ def build_rows() -> list[dict[str, Any]]:
                 "seeded_by": state.seeded_by,
                 "last_success_at": status.last_success_at if status is not None else None,
                 "last_success_job_id": str(status.last_success_job_id) if status and status.last_success_job_id else "",
-                "last_run": run_fields(last_run) if last_run is not None else None,
+                # The last run's outcome from core's summary, which carries its conclusion: a run
+                # that closed `complete` may have concluded partial (req-tap-cares-run-conclusion-9).
+                "last_run": (
+                    outcome_pill(
+                        status.last_run_status,
+                        status.last_run_conclusion or "",
+                        status.last_run_conclusion_reason or "",
+                    )
+                    if status is not None and status.last_run_status
+                    else None
+                ),
                 "last_run_job_id": str(status.last_run_job_id) if status and status.last_run_job_id else "",
                 "failure_streak": status.failure_streak if status is not None else 0,
             }
