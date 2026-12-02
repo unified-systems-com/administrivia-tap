@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.3.1...v0.4.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cares:** needs the tap release that carries the run report; it does not run on tap 0.6.3.
+
+### Features
+
+* **cares:** read runs through the run convention and the run report ([bf621eb](https://github.com/unified-systems-com/administrivia-tap/commit/bf621eb8e985e338c40d9cd122a557da6b06c9dc))
+* **cares:** run-configuration pages, Run per configuration, configuration column ([#51](https://github.com/unified-systems-com/administrivia-tap/issues/51)) ([8dd4ab8](https://github.com/unified-systems-com/administrivia-tap/commit/8dd4ab8692a7c749bc55a70cde0841b6ff27ff42))
+* **cares:** the configuration list reads the last run's conclusion from core ([1e3f654](https://github.com/unified-systems-com/administrivia-tap/commit/1e3f6543df1240c0e13efba4ee67ba265cce8d6c))
+
 ## [0.3.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.3.0...v0.3.1) (2026-11-29)
 
 
