@@ -25,16 +25,9 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # Pinned to tap v0.6.3 (cb08e4dc), the manifest floor (0.6.3 carries the plugin-ci fix, tap#1433): the run-configuration reads and the
-    # generic editor the CARES pages import first ship in 0.6.2 (tap#1417, tap#1428). Renovate
-    # does not track this pin; move it with the floor.
-    # CANDIDATE PIN, NOT FOR MERGE: the run-report cut-over (tap session/hard-things-runjob) is tested
-    # against that core branch's head until core cuts its release. Before merge, `uses:` moves to the
-    # release commit, `harness_ref` is deleted, and the manifest floor moves to the release
-    # (req-tap-plugin-extdev-repo-ci-7: an override is never a PR default). The harness resolver
-    # takes a ref name, not a bare commit, so `harness_ref` names the candidate branch; the report
-    # back to core names the commit it ran on.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@bf99288c80a9803a9f5dbde1175c879985fe965b
+    # Pinned to tap v0.6.4 (85577c0c), the manifest floor: the run report and CollectionJob on the
+    # run convention, which the CARES pages read, first ship in 0.6.4 (tap#1459). Renovate does not
+    # track this pin; move it with the floor.
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@85577c0c3b2414da843ea72e54834b2ba097ef45
     with:
       plugin_slug: administrivia
-      harness_ref: session/hard-things-runjob
