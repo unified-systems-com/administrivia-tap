@@ -13,7 +13,9 @@ import logging
 import re
 from typing import Any
 
-from tap_cares.models import CollectionJobRunMode, CollectionJobStatus
+from tap_cares.models import CollectionJobRunMode
+from tap_cares.run_report import summary_of
+from tap_cares.runs import RunStatus
 
 logger = logging.getLogger(__name__)
 
@@ -167,15 +169,17 @@ def start_run(
         logger.exception("[7c1e] run_collection failed for collector %s", collector.entity_id)
         return "", "Failed to enqueue the run. The server log has the detail (site 7c1e)."
     if job.refusal_reason == OVERLAP_REFUSED:
-        return "", f"Not started: {job.summary}"
+        return "", f"Not started: {summary_of(job) or job.failure}"
     if is_self_test:
         return (
             f"Self-test queued for '{collector.name}' (job {job.get_status_display()}). "
             "Open the collector page for full results.",
             "",
         )
-    if job.status == CollectionJobStatus.FAILED.value and job.summary:
-        return "", f"Run of '{collector.name}' failed: {job.summary}"
+    # A run that closed before the call returned, failed (a misconfigured start, say), reports why
+    # in its sealed report (req-tap-cares-run-report).
+    if job.status == RunStatus.FAILED.value and (summary_of(job) or job.failure):
+        return "", f"Run of '{collector.name}' failed: {summary_of(job) or job.failure}"
     return f"Triggered '{collector.name}'. Latest job: {job.get_status_display()}.", ""
 
 

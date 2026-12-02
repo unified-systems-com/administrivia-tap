@@ -25,9 +25,9 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # Pinned to tap v0.6.3 (cb08e4dc), the manifest floor (0.6.3 carries the plugin-ci fix, tap#1433): the run-configuration reads and the
-    # generic editor the CARES pages import first ship in 0.6.2 (tap#1417, tap#1428). Renovate
-    # does not track this pin; move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@4c715006f3a71a2442d68705e689978eed1760d7
+    # Pinned to tap v0.6.4 (85577c0c), the manifest floor: the run report and CollectionJob on the
+    # run convention, which the CARES pages read, first ship in 0.6.4 (tap#1459). Renovate does not
+    # track this pin; move it with the floor.
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@85577c0c3b2414da843ea72e54834b2ba097ef45
     with:
       plugin_slug: administrivia

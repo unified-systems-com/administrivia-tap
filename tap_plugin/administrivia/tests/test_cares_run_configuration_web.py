@@ -49,8 +49,10 @@ class _Ready:
     def self_test(cls, config: CollectorConfig) -> CollectorSelfTestResult:
         return CollectorSelfTestResult.from_checks([check_pass("READY", "ready")], summary="ready")
 
-    def run(self) -> None:
-        return None
+    def run(self, ctx: Any) -> None:
+        # The run convention (req-tap-cares-run-conclusion-2): a run declares its scopes or that it
+        # has none; this test collector collects nothing.
+        ctx.report.declare_no_scopes()
 
 
 class ConfigurableCollector(_Ready, CollectorBase):
@@ -486,7 +488,7 @@ class TestList:
         assert {str(cfg.entity_id), str(fixed_id)} <= set(rows)
         eu = rows[str(cfg.entity_id)]
         assert (eu["component"], eu["schema_version"], eu["valid"]) == (CONF, 1, True)
-        assert eu["last_status"] and eu["failure_streak"] == 0
+        assert eu["last_run"] and eu["last_run"]["outcome"] and eu["failure_streak"] == 0
         assert rows[str(fixed_id)]["not_configurable"] is True
         html = _html(RunConfigurationListPanelType, panel, ctx)
         assert "Failure streak" in html and "Not configurable" in html

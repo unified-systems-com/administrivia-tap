@@ -47,10 +47,14 @@ def _run_row() -> dict[str, object]:
     return {
         "entity_id": "00000000-0000-0000-0000-000000000001",
         "name": "a run",
-        "status": "successful",
-        "status_display": "Successful",
+        "status": "complete",
+        "status_display": "Complete",
+        "conclusion": "complete",
+        "conclusion_reason": "",
+        "outcome": "complete",
+        "pill": "ok",
         "enqueued_at": WHEN,
-        "started_at": WHEN,
+        "task_started_at": WHEN,
         "finished_at": WHEN,
         "duration": "1.00 s",
         "task_result_id": "",
@@ -60,8 +64,9 @@ def _run_row() -> dict[str, object]:
         "grift_skipped": [],
         "summary": "",
         "is_failed": False,
+        "is_partial": False,
         "is_running": False,
-        "is_successful": True,
+        "is_good": True,
     }
 
 
@@ -109,11 +114,15 @@ def test_run_detail_page_renders_localizing_time_elements() -> None:
         {
             "panel": _panel(),
             "job": {
-                "entity_id": "x", "name": "r", "status": "successful",
-                "status_display": "Successful", "enqueued_at": WHEN,
-                "started_at": WHEN, "finished_at": WHEN, "duration": "1 s",
+                "entity_id": "x", "name": "r", "status": "complete",
+                "status_display": "Complete", "outcome": "complete", "pill": "ok",
+                "conclusion": "complete", "conclusion_reason": "", "enqueued_at": WHEN,
+                "task_started_at": WHEN, "finished_at": WHEN, "duration": "1 s",
                 "task_result_id": "", "summary": "", "self_test": None,
             },
+            "report": {"sealed": True, "scopes": [], "scopes_declared": "none", "levels": {}},
+            "counts": {"info": 0, "warn": 0, "error": 0},
+            "dropped": {},
             "detail_error": "",
         },
     )

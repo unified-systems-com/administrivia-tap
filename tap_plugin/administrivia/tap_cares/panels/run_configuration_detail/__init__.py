@@ -28,8 +28,9 @@ from tap_plugin.administrivia.tap_cares.run_configurations import (
     create_url,
     seeded_warning,
 )
+from tap_plugin.administrivia.tap_cares.run_view import run_fields
 
-from tap_cares.models import CollectionJob, CollectionJobStatus, RunConfiguration
+from tap_cares.models import CollectionJob, RunConfiguration
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -158,15 +159,10 @@ def _run_rows(config: RunConfiguration, page_number: str = "", history_id: str =
             {
                 "entity_id": str(job.entity_id),
                 "name": job.name,
-                "status": job.status,
-                "status_display": job.get_status_display(),
-                "is_successful": job.status == CollectionJobStatus.SUCCESSFUL.value,
-                "is_failed": job.status == CollectionJobStatus.FAILED.value,
-                "is_running": job.status == CollectionJobStatus.RUNNING.value,
+                **run_fields(job),
                 "run_mode": job.run_mode if isinstance(job, CollectionJob) else "",
                 "enqueued_at": job.enqueued_at,
                 "finished_at": job.finished_at,
-                "summary": job.summary,
                 "refused": bool(getattr(job, "refusal_reason", "")),
                 "history_id": history_id,
                 "version": job.run_configuration_version,

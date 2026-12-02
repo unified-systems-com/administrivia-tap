@@ -22,6 +22,7 @@ import logging
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from tap_plugin.administrivia.tap_cares.run_configurations import configuration_cells, job_for_fire, schedule_target
+from tap_plugin.administrivia.tap_cares.run_view import outcome_of
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
@@ -87,7 +88,9 @@ def _fire_rows(schedule_entity_id: str) -> list[dict[str, Any]]:
                 "job_entity_id": str(job.entity_id) if job else "",
                 "job_name": job.name if job else "",
                 "job_status": job.status if job else "",
-                "job_status_display": job.get_status_display() if job else "",
+                # The run's outcome (queued, running, complete, partial, failed, abandoned), read from
+                # its conclusion once it closes (req-tap-cares-run-conclusion).
+                "job_status_display": outcome_of(job) if job else "",
                 # Only a collection has a run detail page; an emission's is Backlog (req-tap-cares-v0-emitter-14).
                 "job_is_emission": job is not None and not isinstance(job, CollectionJob),
                 "configuration": config_by_job[str(job.entity_id)] if job else {"present": False},

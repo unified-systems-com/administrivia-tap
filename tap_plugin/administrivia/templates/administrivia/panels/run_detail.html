@@ -17,15 +17,8 @@
                 {% endif %}
             </div>
             <div class="tap-cares-run__status">
-                {% if job.is_successful %}
-                    <span class="tap-cares-pill tap-cares-pill--ok">{{ job.status_display }}</span>
-                {% elif job.is_failed %}
-                    <span class="tap-cares-pill tap-cares-pill--err">{{ job.status_display }}</span>
-                {% elif job.is_running %}
-                    <span class="tap-cares-pill tap-cares-pill--running">{{ job.status_display }}</span>
-                {% else %}
-                    <span class="tap-cares-pill tap-cares-pill--neutral">{{ job.status_display }}</span>
-                {% endif %}
+                <span class="tap-cares-pill tap-cares-pill--{{ job.pill }}">{{ job.outcome }}</span>
+                {% if job.conclusion_reason %}<code class="tap-cares-run__reason" title="Conclusion reason">{{ job.conclusion_reason }}</code>{% endif %}
             </div>
         </div>
 
@@ -43,8 +36,8 @@
                 <dd>{{ job.enqueued_at|tap_localtime }}</dd>
             </div>
             <div class="tap-cares-run__meta-row">
-                <dt>Started</dt>
-                <dd>{{ job.started_at|tap_localtime }}</dd>
+                <dt>Task started</dt>
+                <dd>{% if job.task_started_at %}{{ job.task_started_at|tap_localtime }}{% elif job.is_queued %}waiting in the queue{% else %}—{% endif %}</dd>
             </div>
             <div class="tap-cares-run__meta-row">
                 <dt>Finished</dt>
@@ -55,16 +48,61 @@
                 <dd>{{ job.duration|default:"—" }}</dd>
             </div>
             <div class="tap-cares-run__meta-row">
+                <dt>Status</dt>
+                <dd>{{ job.status_display }}{% if job.closed_by == "mop_up" %} (closed by the mop-up){% endif %}</dd>
+            </div>
+            <div class="tap-cares-run__meta-row">
+                <dt>Conclusion</dt>
+                <dd>{% if job.conclusion %}{{ job.conclusion }}{% if job.conclusion_reason %} · <code>{{ job.conclusion_reason }}</code>{% endif %}{% else %}—{% endif %}</dd>
+            </div>
+            {% if job.failure_kind or job.failure %}
+            <div class="tap-cares-run__meta-row tap-cares-run__meta-row--err">
+                <dt>Failure</dt>
+                <dd>{% if job.failure_kind %}<code>{{ job.failure_kind }}</code> {% endif %}{{ job.failure }}</dd>
+            </div>
+            {% endif %}
+            <div class="tap-cares-run__meta-row">
                 <dt>Task Result ID</dt>
                 <dd><code>{{ job.task_result_id|default:"—" }}</code></dd>
             </div>
             {% if job.summary %}
-            <div class="tap-cares-run__meta-row {% if job.is_failed %}tap-cares-run__meta-row--err{% endif %}">
+            <div class="tap-cares-run__meta-row {% if job.is_failed or job.is_partial %}tap-cares-run__meta-row--err{% endif %}">
                 <dt>Summary</dt>
                 <dd>{{ job.summary }}</dd>
             </div>
             {% endif %}
         </dl>
+
+        {% if report.sealed %}
+        <section class="tap-cares-run__section tap-cares-run__section--scopes">
+            <h3>Scopes</h3>
+            {% if report.scopes %}
+            <table class="tap-cares-run__scopes">
+                <thead><tr><th>Kind</th><th>Scope</th><th>Status</th><th>Reason</th></tr></thead>
+                <tbody>
+                {% for scope in report.scopes %}
+                <tr>
+                    <td>{{ scope.kind }}</td>
+                    <td><code>{{ scope.key }}</code></td>
+                    <td><span class="tap-cares-pill tap-cares-pill--{{ scope.pill }}">{{ scope.status }}</span></td>
+                    <td>{% if scope.reason %}<code>{{ scope.reason }}</code>{% endif %}{% if scope.message %} {{ scope.message }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+            <p class="tap-cares-run__scopes-declared">
+                {% if report.scopes_declared == "declared" %}The run declared these scopes.
+                {% elif report.scopes_declared == "none" %}The run declared it has no scopes.
+                {% elif report.scopes_declared == "undeclared" %}The run never declared its scopes.
+                {% elif report.scopes_declared == "lost" %}The run was abandoned; its scope reports were lost with its process.
+                {% elif report.scopes_declared == "core" %}Core ended this run before its code reported scopes.
+                {% endif %}
+            </p>
+        </section>
+        {% elif job.is_running %}
+        <div class="tap-cares-run__empty">The run report is written when the run closes.</div>
+        {% endif %}
 
         <div class="tap-cares-run__counts">
             <div class="tap-cares-run__count tap-cares-run__count--info">
@@ -89,9 +127,10 @@
             </div>
         </div>
 
-        {% if error_entries %}
+        {% if counts.error %}
         <section class="tap-cares-run__section tap-cares-run__section--err">
             <h3>Errors ({{ counts.error }})</h3>
+            {% if dropped.error %}<p class="tap-cares-run__truncated">The report kept the first entries; {{ dropped.error }} more were counted but not stored.</p>{% endif %}
             <ol class="tap-cares-run__entries">
                 {% for entry in error_entries %}
                 <li class="tap-cares-run__entry tap-cares-run__entry--err">
@@ -102,7 +141,7 @@
                     <div class="tap-cares-run__entry-site">site: <code>{{ entry.site }}</code></div>
                     {% if entry.has_context %}
                     <details class="tap-cares-run__entry-ctx">
-                        <summary>context</summary>
+                        <summary>data</summary>
                         <pre>{{ entry.context }}</pre>
                     </details>
                     {% endif %}
@@ -112,9 +151,10 @@
         </section>
         {% endif %}
 
-        {% if warn_entries %}
+        {% if counts.warn %}
         <section class="tap-cares-run__section tap-cares-run__section--warn">
             <h3>Warnings ({{ counts.warn }})</h3>
+            {% if dropped.warn %}<p class="tap-cares-run__truncated">The report kept the first entries; {{ dropped.warn }} more were counted but not stored.</p>{% endif %}
             <ol class="tap-cares-run__entries">
                 {% for entry in warn_entries %}
                 <li class="tap-cares-run__entry tap-cares-run__entry--warn">
@@ -125,7 +165,7 @@
                     <div class="tap-cares-run__entry-site">site: <code>{{ entry.site }}</code></div>
                     {% if entry.has_context %}
                     <details class="tap-cares-run__entry-ctx">
-                        <summary>context</summary>
+                        <summary>data</summary>
                         <pre>{{ entry.context }}</pre>
                     </details>
                     {% endif %}
@@ -135,9 +175,10 @@
         </section>
         {% endif %}
 
-        {% if info_entries %}
+        {% if counts.info %}
         <section class="tap-cares-run__section tap-cares-run__section--info">
             <h3>Info ({{ counts.info }})</h3>
+            {% if dropped.info %}<p class="tap-cares-run__truncated">The report kept the first entries; {{ dropped.info }} more were counted but not stored.</p>{% endif %}
             <ol class="tap-cares-run__entries">
                 {% for entry in info_entries %}
                 <li class="tap-cares-run__entry tap-cares-run__entry--info">
@@ -148,7 +189,7 @@
                     <div class="tap-cares-run__entry-site">site: <code>{{ entry.site }}</code></div>
                     {% if entry.has_context %}
                     <details class="tap-cares-run__entry-ctx">
-                        <summary>context</summary>
+                        <summary>data</summary>
                         <pre>{{ entry.context }}</pre>
                     </details>
                     {% endif %}
@@ -180,8 +221,8 @@
         </section>
         {% endif %}
 
-        {% if not error_entries and not warn_entries and not info_entries %}
-        <div class="tap-cares-run__empty">No structured events recorded for this run.</div>
+        {% if report.sealed and not counts.error and not counts.warn and not counts.info %}
+        <div class="tap-cares-run__empty">No diagnostics recorded for this run.</div>
         {% endif %}
 
         <p class="tap-cares-run__back">

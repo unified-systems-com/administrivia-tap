@@ -114,7 +114,7 @@
         <div class="tap-cares-detail__history-wrap">
             <table class="tap-cares-detail__history">
                 <thead>
-                    <tr><th>Run</th><th>Status</th><th>Revision</th><th>Enqueued</th><th>Finished</th><th>Summary</th></tr>
+                    <tr><th>Run</th><th>Outcome</th><th>Revision</th><th>Enqueued</th><th>Finished</th><th>Summary</th></tr>
                 </thead>
                 <tbody>
                     {% for run in runs.rows %}
@@ -122,10 +122,7 @@
                         <td>{% if run.url %}<a class="tap-cares-detail__run-link" href="{{ run.url }}">{{ run.name }}</a>{% else %}{{ run.name }}{% endif %}{% if run.run_mode == "self_test_only" %} <span class="tap-cares-config__kind">self-test</span>{% endif %}</td>
                         <td>
                             {% if run.refused %}<span class="tap-cares-pill tap-cares-pill--warn" title="Refused at the limit; it never ran">refused</span>
-                            {% elif run.is_successful %}<span class="tap-cares-pill tap-cares-pill--ok">{{ run.status_display }}</span>
-                            {% elif run.is_failed %}<span class="tap-cares-pill tap-cares-pill--err">{{ run.status_display }}</span>
-                            {% elif run.is_running %}<span class="tap-cares-pill tap-cares-pill--running">{{ run.status_display }}</span>
-                            {% else %}<span class="tap-cares-pill tap-cares-pill--neutral">{{ run.status_display }}</span>{% endif %}
+                            {% else %}{% include "administrivia/partials/run_outcome_pill.html" with r=run %}{% endif %}
                         </td>
                         <td>{% if run.history_id %}<a href="{{ run.revision_url }}">v{{ run.version }}</a>{% else %}<span class="tap-cares-config-cell__rev" title="No revision was bound: refused at the limit, ended before it read one, or not started yet">no revision</span>{% endif %}</td>
                         <td>{{ run.enqueued_at|tap_localtime }}</td>

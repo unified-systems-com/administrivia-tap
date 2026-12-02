@@ -14,7 +14,7 @@ Spec: tap_cares/specs/spec-tap-cares-administrivia.md
 from __future__ import annotations
 
 import uuid
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import pytest
 from django.template.loader import render_to_string
@@ -61,8 +61,10 @@ class UnconfiguredCollector(CollectorBase):
             summary="The test collector is not configured yet.",
         )
 
-    def run(self) -> None:
-        return None
+    def run(self, ctx: Any) -> None:
+        # The run convention (req-tap-cares-run-conclusion-2): a run declares its scopes or that it
+        # has none; this test collector collects nothing.
+        ctx.report.declare_no_scopes()
 
 
 @pytest.fixture

@@ -286,3 +286,37 @@
     gap: 0.5rem;
     max-width: 640px;
 }
+
+/* The run report: conclusion reason, scopes, and a capped diagnostics sample (req-tap-cares-run-report). */
+.tap-cares-run__status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.tap-cares-run__reason {
+    font-size: 12px;
+    color: rgb(var(--tap-slate-600));
+}
+.tap-cares-run__scopes {
+    border-collapse: collapse;
+    font-size: 13px;
+    width: 100%;
+    max-width: 960px;
+}
+.tap-cares-run__scopes th,
+.tap-cares-run__scopes td {
+    text-align: left;
+    padding: 4px 8px;
+    border-bottom: 1px solid rgb(var(--tap-slate-200));
+    vertical-align: top;
+}
+.tap-cares-run__scopes th {
+    font-weight: 600;
+    color: rgb(var(--tap-slate-600));
+}
+.tap-cares-run__scopes-declared,
+.tap-cares-run__truncated {
+    font-size: 12px;
+    color: rgb(var(--tap-slate-600));
+    margin: 0.25rem 0 0.5rem;
+}

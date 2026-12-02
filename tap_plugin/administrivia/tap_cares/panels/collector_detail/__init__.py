@@ -35,11 +35,11 @@ from tap_plugin.administrivia.tap_cares.run_configurations import (
     create_url,
     start_run,
 )
+from tap_plugin.administrivia.tap_cares.run_view import run_fields
 
 from tap_cares.exceptions import CollectorNotFoundError
 from tap_cares.models import (
     CollectionJob,
-    CollectionJobStatus,
     Collector,
 )
 from tap_cares.registry import get_collector
@@ -160,8 +160,10 @@ def _job_rows(collector_entity_id: str) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for j in jobs:
         duration: str | None = None
-        if j.started_at and j.finished_at:
-            delta = j.finished_at - j.started_at
+        # The task's own start, not the kickoff: `started_at` is when the run opened at enqueue
+        # (req-tap-cares-run-collection-job); `task_started_at` is when its task began.
+        if j.task_started_at and j.finished_at:
+            delta = j.finished_at - j.task_started_at
             total_seconds = delta.total_seconds()
             if total_seconds < 1:
                 duration = f"{int(total_seconds * 1000)} ms"
@@ -178,10 +180,9 @@ def _job_rows(collector_entity_id: str) -> list[dict[str, Any]]:
             {
                 "entity_id": str(j.entity_id),
                 "name": j.name,
-                "status": j.status,
-                "status_display": j.get_status_display(),
+                **run_fields(j),
                 "enqueued_at": j.enqueued_at,
-                "started_at": j.started_at,
+                "task_started_at": j.task_started_at,
                 "finished_at": j.finished_at,
                 "duration": duration,
                 "task_result_id": j.task_result_id,
@@ -189,11 +190,7 @@ def _job_rows(collector_entity_id: str) -> list[dict[str, Any]]:
                 "grift_skipped_count": len(skipped),
                 "grift_imported": imported,
                 "grift_skipped": skipped,
-                "summary": j.summary,
                 "configuration": config_by_job[str(j.entity_id)],
-                "is_failed": j.status == CollectionJobStatus.FAILED.value,
-                "is_running": j.status == CollectionJobStatus.RUNNING.value,
-                "is_successful": j.status == CollectionJobStatus.SUCCESSFUL.value,
             }
         )
     return rows

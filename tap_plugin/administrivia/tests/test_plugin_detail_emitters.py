@@ -142,8 +142,11 @@ def test_an_emitters_latest_run_is_read_through_has_emission_job(an_emitter) -> 
     assert reason == ""
     (fact,) = [f for f in facts if f.registry_key == _KEY]
     job.refresh_from_db()
-    assert (fact.run_count, fact.last_status, fact.last_dry_run) == (1, job.status, True)
-    assert fact.last_status_label == job.get_status_display()
+    from tap_plugin.administrivia.tap_cares.run_view import outcome_of
+
+    # The last run reads as its outcome, from its conclusion once closed (req-tap-cares-run-conclusion).
+    assert (fact.run_count, fact.last_status, fact.last_dry_run) == (1, outcome_of(job), True)
+    assert fact.last_status_label == outcome_of(job)
 
 
 @pytest.mark.spec("req-administrivia-v0-plugin-detail-panel-12")
