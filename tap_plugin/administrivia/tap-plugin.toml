@@ -25,4 +25,4 @@ node-totals = "tap_plugin.administrivia.searches.node_counts.node_totals"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "c7207f97ca8e2f0371f6184aad202240a73971ac4927dd3d6efd8b7a2c2fd24a"
+sha256 = "2df699f3d8a21bb5d1aaa32fcd1651a81824d73bbbc5132305bf67988447d6d0"
