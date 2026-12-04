@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.0...v0.4.1) (2026-12-04)
+
+
+### Features
+
+* show a running CARES run's progress on its run page and pill ([515726a](https://github.com/unified-systems-com/administrivia-tap/commit/515726a8e3e8b789692693049fe8ffb63c9abab3))
+* show a running CARES run's progress on its run page and pill (requires tap 0.6.5) ([916d570](https://github.com/unified-systems-com/administrivia-tap/commit/916d5704e5b6d0af3e5977d5dd2cf5b3c519b144))
+
+
+### Bug Fixes
+
+* a malformed progress entry never breaks a running run's page ([73239bf](https://github.com/unified-systems-com/administrivia-tap/commit/73239bf0a2a28591611fe63cc1ede4a1ff8cdd66))
+
 ## [0.4.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.3.1...v0.4.0) (2026-12-02)
 
 

@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.4.0" # x-release-please-version
+plugin_version = "0.4.1" # x-release-please-version
 requires_tap = ">=0.6.5"  # 0.6.5 ships run progress in flight (tap_cares.run_progress, tap#1539/#1541), which the run pages show while a run is running; the CARES pages read runs through the run report and CollectionJob on the run convention, which first ship in 0.6.4 (tap#1459); 0.6.2 shipped the run-configuration reads and the generic editor (tap#1417, tap#1428); 0.6.0 also reset every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
 slug = "administrivia"
 name = "Administrivia"
@@ -25,4 +25,4 @@ node-totals = "tap_plugin.administrivia.searches.node_counts.node_totals"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "c7207f97ca8e2f0371f6184aad202240a73971ac4927dd3d6efd8b7a2c2fd24a"
+sha256 = "2df699f3d8a21bb5d1aaa32fcd1651a81824d73bbbc5132305bf67988447d6d0"
