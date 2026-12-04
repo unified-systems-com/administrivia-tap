@@ -85,6 +85,45 @@ def outcome_pill(status: str, conclusion: str, conclusion_reason: str = "") -> d
     }
 
 
+def progress_view(run: Any) -> dict[str, Any] | None:
+    """How far a running run has got, from core's advisory progress (req-tap-cares-run-progress).
+
+    Only a run whose row is `running` shows progress; a closed run is read from its sealed report,
+    and an entry outliving its run is never shown. None when there is no entry yet, so the page falls
+    back to "running" alone. Progress is never the record: the sealed report replaces it at the close.
+    """
+    if run.status != "running":
+        return None
+    from tap_cares import run_progress
+
+    # read() already swallows cache errors and returns a dict or None; a malformed entry's parts
+    # are ignored here, so an advisory snapshot can never stop a running run's page from rendering.
+    snap = run_progress.read(str(run.entity_id))
+    if not isinstance(snap, dict) or not snap:
+        return None
+    raw_done = snap.get("done")
+    raw_counts = snap.get("counts")
+    done = {str(k): v for k, v in (raw_done if isinstance(raw_done, dict) else {}).items() if isinstance(v, int)}
+    finished = sum(done.values())
+    declared = snap.get("declared")
+    counts = {str(k): v for k, v in (raw_counts if isinstance(raw_counts, dict) else {}).items() if isinstance(v, int)}
+    parts: list[str] = []
+    if isinstance(declared, int) and declared > 0:
+        parts.append(f"{finished} of {declared} scopes done")
+    for status in ("partial", "failed", "not_attempted"):
+        if done.get(status):
+            parts.append(f"{done[status]} {status.replace('_', ' ')}")
+    parts.extend(f"{label} {value:,}" for label, value in sorted(counts.items()))
+    return {
+        "declared": declared,
+        "finished": finished,
+        "done": done,
+        "counts": dict(sorted(counts.items())),
+        "updated_at": snap.get("updated_at", ""),
+        "text": " · ".join(parts),
+    }
+
+
 def run_fields(run: Any) -> dict[str, Any]:
     """The outcome fields every CARES panel shows for one run."""
     outcome = outcome_of(run)
@@ -102,6 +141,7 @@ def run_fields(run: Any) -> dict[str, Any]:
         "is_failed": outcome in ("failed", "abandoned"),
         "closed_by": run.closed_by,
         "summary": summary_of(run),
+        "progress": progress_view(run),
     }
 
 
