@@ -1,6 +1,6 @@
 manifest_version = "0"
 plugin_version = "0.4.0" # x-release-please-version
-requires_tap = ">=0.6.4"  # the CARES pages read runs through the run report and CollectionJob on the run convention, which first ship in 0.6.4 (tap#1459); 0.6.2 shipped the run-configuration reads and the generic editor (tap#1417, tap#1428); 0.6.0 also reset every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
+requires_tap = ">=0.6.5"  # 0.6.5 ships run progress in flight (tap_cares.run_progress, tap#1539/#1541), which the run pages show while a run is running; the CARES pages read runs through the run report and CollectionJob on the run convention, which first ship in 0.6.4 (tap#1459); 0.6.2 shipped the run-configuration reads and the generic editor (tap#1417, tap#1428); 0.6.0 also reset every migration chain (tap#1397) and refuses GRIFT headers below the record floors (spine 2, batch 2)
 slug = "administrivia"
 name = "Administrivia"
 description = "TAP administrative pages, panels, searches, and infrastructure."

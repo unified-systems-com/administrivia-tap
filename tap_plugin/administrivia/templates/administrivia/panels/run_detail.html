@@ -1,5 +1,8 @@
 {% load static %}{% load tap_time %}
-<div class="tap-panel tap-panel--cares-run-detail">
+<div class="tap-panel tap-panel--cares-run-detail"{% if job and job.is_running %}
+     hx-get="/panel/{{ panel.slug }}--{{ panel.entity_id }}/?entity_id={{ job.entity_id }}"
+     hx-trigger="every 5s"
+     hx-swap="outerHTML"{% endif %}>
     {% if not panel.config.hide_header %}{% include "tap_web/panel_header.html" %}{% endif %}
 
     {% if detail_error %}
@@ -101,7 +104,14 @@
             </p>
         </section>
         {% elif job.is_running %}
+        {% if job.progress %}
+        <section class="tap-cares-run__progress-block">
+            <p class="tap-cares-run__progress">{{ job.progress.text|default:"Started; nothing reported yet." }}</p>
+            <p class="tap-cares-run__empty">Progress so far, updated as the run reports{% if job.progress.updated_at %} (last at <time datetime="{{ job.progress.updated_at }}" data-tap-localtime>{{ job.progress.updated_at }}</time>){% endif %}. The run report is written when the run closes.</p>
+        </section>
+        {% else %}
         <div class="tap-cares-run__empty">The run report is written when the run closes.</div>
+        {% endif %}
         {% endif %}
 
         <div class="tap-cares-run__counts">

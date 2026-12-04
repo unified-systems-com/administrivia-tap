@@ -189,3 +189,84 @@ def test_the_run_page_shows_conclusion_reason_scopes_and_the_truncation_marker()
     assert "Errors (7)" in html
     assert "6 more were counted but not stored" in html
     assert "collected 2 of 3 accounts" in html
+
+
+# ---------------------------------------------------------------------------
+# Progress in flight (req-tap-cares-run-progress, tap#1504)
+# ---------------------------------------------------------------------------
+
+
+def _publish(job: CollectionJob, **snap: Any) -> None:
+    from tap_cares import run_progress
+
+    run_progress.publish(str(job.entity_id), {"declared": None, "done": {}, "counts": {}, "updated_at": "", **snap})
+
+
+@pytest.mark.spec("req-tap-cares-run-progress-6")
+def test_a_running_run_shows_its_progress_so_far() -> None:
+    import uuid
+
+    job = _job(entity_id=uuid.uuid4(), status="running", task_started_at=WHEN)
+    _publish(
+        job,
+        declared=7,
+        done={"complete": 2, "partial": 2, "failed": 0, "not_attempted": 0},
+        counts={"nodes": 1240},
+        updated_at="2026-12-03T15:00:00+00:00",
+    )
+    progress = run_fields(job)["progress"]
+    assert progress is not None
+    assert progress["text"] == "4 of 7 scopes done · 2 partial · nodes 1,240"
+    assert (progress["declared"], progress["finished"]) == (7, 4)
+
+
+@pytest.mark.spec("req-tap-cares-run-progress-6")
+def test_a_closed_run_never_shows_progress_even_if_an_entry_lingers() -> None:
+    import uuid
+
+    job = _job(entity_id=uuid.uuid4(), status="complete", conclusion="complete", report=_report())
+    _publish(job, declared=3, done={"complete": 1}, counts={"nodes": 5})
+    assert run_fields(job)["progress"] is None
+
+
+@pytest.mark.spec("req-tap-cares-run-progress-6")
+def test_a_running_run_with_no_entry_falls_back_to_running_alone() -> None:
+    import uuid
+
+    job = _job(entity_id=uuid.uuid4(), status="running", task_started_at=WHEN)
+    fields = run_fields(job)
+    assert fields["progress"] is None and fields["outcome"] == "running"
+
+
+@pytest.mark.django_db
+@pytest.mark.spec("req-tap-cares-run-progress-6")
+def test_the_run_page_shows_progress_and_refreshes_only_while_running() -> None:
+    import uuid
+
+    job = _job(entity_id=uuid.uuid4(), status="running", task_started_at=WHEN)
+    _publish(job, declared=3, done={"complete": 1, "partial": 0, "failed": 0, "not_attempted": 0}, counts={"nodes": 9})
+
+    def render(j: CollectionJob) -> str:
+        report = report_view(j)
+        levels = report["levels"]
+        return render_to_string(
+            "administrivia/panels/run_detail.html",
+            {
+                "panel": SimpleNamespace(entity_id="stub", slug="stub", name="Panel", config={}),
+                "job": {"entity_id": str(j.entity_id), "name": "a run", **run_fields(j), "configuration": {"present": False}},
+                "report": report,
+                "counts": {lvl: levels[lvl]["total"] for lvl in levels} | {"grift_imported": 0, "grift_skipped": 0},
+                "info_entries": [],
+                "warn_entries": [],
+                "error_entries": [],
+                "dropped": {lvl: 0 for lvl in levels},
+                "detail_error": "",
+            },
+        )
+
+    running = render(job)
+    assert "1 of 3 scopes done · nodes 9" in running
+    assert 'hx-trigger="every 5s"' in running and f"entity_id={job.entity_id}" in running
+    closed = render(_job(entity_id=uuid.uuid4(), status="complete", conclusion="complete", report=_report()))
+    assert 'hx-trigger="every 5s"' not in closed
+    assert "scopes done" not in closed
