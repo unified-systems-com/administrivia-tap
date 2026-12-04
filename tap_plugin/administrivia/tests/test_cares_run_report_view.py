@@ -238,6 +238,19 @@ def test_a_running_run_with_no_entry_falls_back_to_running_alone() -> None:
     assert fields["progress"] is None and fields["outcome"] == "running"
 
 
+@pytest.mark.spec("req-tap-cares-run-progress-6")
+def test_a_malformed_progress_entry_never_breaks_a_running_run() -> None:
+    import uuid
+
+    job = _job(entity_id=uuid.uuid4(), status="running", task_started_at=WHEN)
+    from tap_cares import run_progress
+
+    run_progress.publish(str(job.entity_id), {"declared": 3, "done": [1, 2], "counts": "nodes", "updated_at": 5})
+    progress = run_fields(job)["progress"]
+    assert progress is not None and progress["text"] == "0 of 3 scopes done"
+    assert (progress["done"], progress["counts"]) == ({}, {})
+
+
 @pytest.mark.django_db
 @pytest.mark.spec("req-tap-cares-run-progress-6")
 def test_the_run_page_shows_progress_and_refreshes_only_while_running() -> None:

@@ -96,13 +96,17 @@ def progress_view(run: Any) -> dict[str, Any] | None:
         return None
     from tap_cares import run_progress
 
+    # read() already swallows cache errors and returns a dict or None; a malformed entry's parts
+    # are ignored here, so an advisory snapshot can never stop a running run's page from rendering.
     snap = run_progress.read(str(run.entity_id))
-    if not snap:
+    if not isinstance(snap, dict) or not snap:
         return None
-    done = {k: int(v) for k, v in (snap.get("done") or {}).items() if isinstance(v, int)}
+    raw_done = snap.get("done")
+    raw_counts = snap.get("counts")
+    done = {str(k): v for k, v in (raw_done if isinstance(raw_done, dict) else {}).items() if isinstance(v, int)}
     finished = sum(done.values())
     declared = snap.get("declared")
-    counts = {str(k): v for k, v in (snap.get("counts") or {}).items() if isinstance(v, int)}
+    counts = {str(k): v for k, v in (raw_counts if isinstance(raw_counts, dict) else {}).items() if isinstance(v, int)}
     parts: list[str] = []
     if isinstance(declared, int) and declared > 0:
         parts.append(f"{finished} of {declared} scopes done")
