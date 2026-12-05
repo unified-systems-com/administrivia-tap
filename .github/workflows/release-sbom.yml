@@ -25,6 +25,6 @@ jobs:
       id-token: write
       attestations: write
     # Pinned to tap v0.6.4 (85577c0c), with the manifest floor; move it with the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@85577c0c3b2414da843ea72e54834b2ba097ef45
+    uses: unified-systems-com/tap/.github/workflows/plugin-release-sbom.yml@273154773517dd53d7d3f43dafee332b38acb4b5
     with:
       plugin_slug: administrivia
