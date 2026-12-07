@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.1...v0.4.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* raise the tap floor to v0.7.1 with the boot-record identity block (tap[#1760](https://github.com/unified-systems-com/administrivia-tap/issues/1760)) ([7257c07](https://github.com/unified-systems-com/administrivia-tap/commit/7257c070b267cc2b674892a7976898c9309deaea))
+* raise the tap floor to v0.7.1 with the boot-record identity block (tap[#1760](https://github.com/unified-systems-com/administrivia-tap/issues/1760)) ([611c914](https://github.com/unified-systems-com/administrivia-tap/commit/611c9143ae1bac2c28f448609cd7685f7befc7ef))
+
 ## [0.4.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.0...v0.4.1) (2026-12-04)
 
 
