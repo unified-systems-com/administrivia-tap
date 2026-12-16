@@ -28,6 +28,6 @@ jobs:
     # Pinned to tap v0.7.1 (9556e367), the manifest floor: the fleet floor (tap#1760), whose boot
     # records require the identity block (tap#1759). Renovate does not track this pin; move it with
     # the floor.
-    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@9556e3670b1bc90351bae0b89fd4bb5f6fc2e831
+    uses: unified-systems-com/tap/.github/workflows/plugin-ci.yml@8cfafca94e018b6ec087529a362686b843ffa5b8
     with:
       plugin_slug: administrivia
