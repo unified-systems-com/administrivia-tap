@@ -48,9 +48,9 @@
           "node": {
             "slug": "administrivia-batches-list",
             "name": "Batches",
-            "description": "Batch roster panel. Reads Batch ORM rows directly (newest-first by started_at) and renders a raw Tabulator with status/started/closed; each row links to /administrivia/batch.",
+            "description": "Batch roster panel. Reads Batch ORM rows directly (newest-first by started_at) and renders a raw Tabulator with status/started/closed; each row links to /administrivia/batch, the page this config names (core ships no default route).",
             "view": "tap_web/panels/batch_list.html",
-            "config": {}
+            "config": {"detail_page_slug": "/administrivia/batch"}
           }
         }
       ],
