@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.3](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.2...v0.4.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **grift:** name the batch detail page on the roster panel's own config ([af5ad26](https://github.com/unified-systems-com/administrivia-tap/commit/af5ad26dfc20d57562197331e3289e11a4f16562))
+* **grift:** name the batch detail page on the roster panel's own config ([0b2b9ae](https://github.com/unified-systems-com/administrivia-tap/commit/0b2b9ae67a5f96651820c630337f88af700ea418))
+
 ## [0.4.2](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.1...v0.4.2) (2026-12-07)
 
 
