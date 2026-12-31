@@ -67,11 +67,18 @@
 
   window.TapPluginDetail = { init: init };
 
-  /* HTMX swaps bring the panel back as a fresh fragment; wire whatever arrived. */
-  document.body &&
-    document.body.addEventListener("htmx:afterSwap", function (evt) {
-      if (evt.target && evt.target.querySelectorAll) {
-        Array.prototype.slice.call(evt.target.querySelectorAll("[data-pd-filterable]")).forEach(wire);
-      }
-    });
+  /* The panel template holds no inline script (tap 0.10's page policy refuses one in a panel), so this file
+     starts from the markup: every [data-pd-filterable] section, once, on page load and when htmx adds one.
+     `wire` marks a section it has wired, so a second pass is harmless. Listening on `document` works wherever
+     this file is loaded, in the head included. */
+  function start(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    Array.prototype.slice.call(scope.querySelectorAll("[data-pd-filterable]")).forEach(wire);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { start(document); });
+  } else {
+    start(document);
+  }
+  document.addEventListener("htmx:afterSettle", function (evt) { start(evt.target || document); });
 })();

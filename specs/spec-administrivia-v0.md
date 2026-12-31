@@ -122,6 +122,15 @@ When a hosted surface needs GRIFT page or panel seeds, those seeds may live in `
 | req-administrivia-v0-code-layout-2 | Code Location Documented | Implemented | Each hosted surface records its implementation location in the hosted surface index. | |
 | req-administrivia-v0-code-layout-3 | GRIFT Location Clear | Implemented | GRIFT seeds for administrative pages have a documented plugin-owned location. | |
 
+**No inline script in a panel template.** TAP 0.10 serves pages with a content security policy that runs
+only scripts from `/static/` or carrying the page's nonce (core `specs/spec-tap-serving.md`,
+`req-tap-serving-csp`). A panel arrives by htmx as its own response and cannot carry that nonce, so a panel
+template here holds no executable `<script>` and no inline event handler. Each panel's JavaScript is a
+static file that starts from the markup, once, on page load and when htmx adds the panel:
+`plugin_detail.js` wires every `[data-pd-filterable]` section and `plugin_taxonomy.js` draws every
+`#tap-tax-graph-<panel id>` container. `<script type="application/json">` data blocks stay.
+`tests/test_panel_templates_no_inline_script.py` holds this for every panel template.
+
 ### Administrivia Navigation
 ----
 RID: `req-administrivia-v0-navigation`

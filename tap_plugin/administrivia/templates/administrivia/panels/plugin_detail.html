@@ -228,17 +228,7 @@ meets first without this template knowing the graph exists.
     </section>
 
     {% endif %}{# types #}
-    {% if "types" in sections %}
-    <script>
-    (function () {
-        var panelId = "{{ panel.entity_id }}";
-        function go() { if (window.TapPluginDetail) { window.TapPluginDetail.init(panelId); } }
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", go);
-        } else { go(); }
-    })();
-    </script>
-    {% endif %}
+    {# No inline script (tap 0.10 page policy, req-tap-serving-csp): plugin_detail.js starts every [data-pd-filterable] section itself. #}
 
     {# ---------------- Collectors ---------------- #}
     {% if "activity" in sections %}
