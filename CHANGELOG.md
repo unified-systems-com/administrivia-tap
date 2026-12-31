@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.3...v0.5.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* requires tap 0.10; tap 0.9 and earlier are no longer supported.
+
+### Bug Fixes
+
+* run on tap 0.10 ([7584444](https://github.com/unified-systems-com/administrivia-tap/commit/7584444629159b8095cd05a1c79d9d33cc8b353f))
+
 ## [0.4.3](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.2...v0.4.3) (2026-12-19)
 
 
