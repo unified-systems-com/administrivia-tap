@@ -85,15 +85,7 @@ inline script does nothing but hand it to Cytoscape (vendored by tap_viz).
     {% endif %}
 
     {{ elements|json_script:graph_script_id }}
-    <script>
-    (function () {
-        var panelId = "{{ panel.entity_id }}";
-        function go() { if (window.TapPluginTaxonomy) { window.TapPluginTaxonomy.init(panelId); } }
-        if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", go);
-        } else { go(); }
-    })();
-    </script>
+    {# No inline script (tap 0.10 page policy, req-tap-serving-csp): plugin_taxonomy.js starts every #tap-tax-graph-<panel id> container itself. #}
 
     {% else %}
         <p class="tap-tax__empty">No plugin selected. Open this page from a row on <a href="/administrivia/plugins">Plugins</a>.</p>

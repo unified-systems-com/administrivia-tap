@@ -255,12 +255,20 @@
 
   window.TapPluginTaxonomy = { init: init };
 
-  /* HTMX swaps bring the panel back as a fresh fragment; re-init what arrived. */
-  document.body &&
-    document.body.addEventListener("htmx:afterSwap", function (evt) {
-      var el = evt.target && evt.target.querySelector
-        ? evt.target.querySelector('[id^="tap-tax-graph-"]')
-        : null;
-      if (el) { init(el.id.replace("tap-tax-graph-", "")); }
+  /* The panel template holds no inline script (tap 0.10's page policy refuses one in a panel), so this file
+     starts from the markup: every #tap-tax-graph-<panel id> container, once, on page load and when htmx adds
+     one. `init` marks a container it has drawn, so a second pass is harmless. Listening on `document` works
+     wherever this file is loaded, in the head included. */
+  function start(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    Array.prototype.slice.call(scope.querySelectorAll('[id^="tap-tax-graph-"]')).forEach(function (el) {
+      init(el.id.replace("tap-tax-graph-", ""));
     });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { start(document); });
+  } else {
+    start(document);
+  }
+  document.addEventListener("htmx:afterSettle", function (evt) { start(evt.target || document); });
 })();
