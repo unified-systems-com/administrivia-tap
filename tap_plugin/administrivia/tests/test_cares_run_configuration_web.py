@@ -90,7 +90,15 @@ def _seed_fixed(collector: Collector, *, seeded_by: str = "") -> uuid.UUID:
     from tap_grid.services import write_batch
 
     config_id = uuid.uuid7()
-    payload: dict[str, Any] = {"name": "fixed", "configurability": "not_configurable", "settings": {}}
+    # A collector configuration states both reconcile settings; core fills neither in
+    # (req-tap-cares-runconfig-reconcile-2). These are the values that never end anything.
+    payload: dict[str, Any] = {
+        "name": "fixed",
+        "configurability": "not_configurable",
+        "settings": {},
+        "reconcile_authority": False,
+        "reconcile_budget": 0,
+    }
     if seeded_by:
         payload["seeded_by"] = seeded_by
     actor = get_builtin_actor(BOOTLOADER)
@@ -111,6 +119,8 @@ def _seed_fixed(collector: Collector, *, seeded_by: str = "") -> uuid.UUID:
 
 
 def _make(name: str = "eu", regions: list[str] | None = None, **kw: Any) -> RunConfiguration:
+    kw.setdefault("reconcile_authority", False)
+    kw.setdefault("reconcile_budget", 0)
     return create_run_configuration(component=CONF, name=name, settings={"regions": regions or ["eu-west-1"]}, **kw)
 
 
@@ -408,6 +418,9 @@ class TestEditor:
         ctx = RunConfigurationEditorPanelType.get_view_context(panel, _get(panel, query))
         data = _form_data(ctx["form"])
         data["name"] = "made in the browser"
+        # The create form offers no initial choice for either reconcile setting; the person picks.
+        data["reconcile_authority"] = "false"
+        data["reconcile_budget"] = "0"
         data.update(_regions_field(ctx["form"], "us-west-2"))
         response = RunConfigurationEditorPanelType.handle_post(panel, _post(panel, data, query))
         assert response.status_code == 204, response.content.decode()[:2000]
@@ -430,6 +443,8 @@ class TestEditor:
         ctx = RunConfigurationEditorPanelType.get_view_context(panel, _get(panel, query))
         data = _form_data(ctx["form"])
         data["name"] = "refused"
+        data["reconcile_authority"] = "false"
+        data["reconcile_budget"] = "0"
         data.update(_regions_field(ctx["form"], "us-west-2"))
         response = RunConfigurationEditorPanelType.handle_post(panel, _post(panel, data, query))
         assert response.status_code == 200

@@ -109,7 +109,13 @@ def _seed_configuration(collector: Collector) -> None:
             verb="create_node",
             type_slug="run_configuration",
             entity_id=config_id,
-            payload={"name": key, "configurability": "not_configurable", "settings": {}},
+            payload={
+                "name": key,
+                "configurability": "not_configurable",
+                "settings": {},
+                "reconcile_authority": False,
+                "reconcile_budget": 0,
+            },
         ),
         WriteOperation(
             verb="create_edge", from_target=config_id, to_target=collector.entity_id, edge_type="CONFIGURES"

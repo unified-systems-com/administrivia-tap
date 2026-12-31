@@ -22,7 +22,8 @@ PANEL_TEMPLATES = sorted(
 )
 _SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.IGNORECASE)
 _DATA_TYPE = re.compile(r"""type\s*=\s*["']application/(?:json|ld\+json)["']""", re.IGNORECASE)
-_INLINE_HANDLER = re.compile(r"""\s(on[a-z]+|hx-on[:\w-]*)\s*=\s*["']""", re.IGNORECASE)
+# Quoted or not: HTML accepts `onclick=go()` as readily as `onclick="go()"`.
+_INLINE_HANDLER = re.compile(r"""\s(on[a-z]+|hx-on[:\w-]*)\s*=(?!=)""", re.IGNORECASE)
 
 
 def test_there_are_panel_templates_to_check() -> None:
@@ -41,3 +42,16 @@ def test_panel_template_has_no_inline_event_handler(template: Path) -> None:
     text = template.read_text(encoding="utf-8")
     handlers = [m.group(1) for m in _INLINE_HANDLER.finditer(text)]
     assert not handlers, f"{template.name} holds inline event handlers: {handlers}"
+
+
+@pytest.mark.parametrize(
+    "markup",
+    ['<b onclick="go()">', "<b onclick='go()'>", "<b onclick=go()>", "<b hx-on:click=go()>", '<b hx-on::after-settle="go()">'],
+)
+def test_the_handler_pattern_catches_quoted_and_unquoted_values(markup: str) -> None:
+    assert _INLINE_HANDLER.search(markup), markup
+
+
+@pytest.mark.parametrize("markup", ['<a class="on">', "{% if online == 1 %}", '<b data-on="x">', "<p>turn it on = done</p>"])
+def test_the_handler_pattern_leaves_ordinary_markup_alone(markup: str) -> None:
+    assert not _INLINE_HANDLER.search(markup), markup
