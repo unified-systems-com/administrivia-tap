@@ -1,5 +1,5 @@
 manifest_version = "0"
-plugin_version = "0.4.3" # x-release-please-version
+plugin_version = "0.5.0" # x-release-please-version
 requires_tap = ">=0.10.0-rc.1"  # tap 0.10 is a breaking release: it boots fresh grids only, and it requires install.offline in boot records and at_most_one_live_per_source on edge types (unified-systems-com/tap#1760)
 slug = "administrivia"
 name = "Administrivia"
@@ -25,4 +25,4 @@ node-totals = "tap_plugin.administrivia.searches.node_counts.node_totals"
 [[boot.records]]
 name = "ci"
 description = "RESERVED NAME (req-boot-bootstrap-ci-record): the stack this plugin's own tests run in — depends_on closure + self, offline, credential-free. The consumer flips self to editable."
-sha256 = "389dee2eee4bc4f9806e9dbd112b96eec2c5cf3932eaf12f204835f59f91e6d5"
+sha256 = "f53d8f532f04dd0f7e8a006a353355181539e49f809030d3bc66d94831ea7d07"
