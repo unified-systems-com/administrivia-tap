@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.5.0...v0.5.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* drop the entity pages core now owns ([3383d5a](https://github.com/unified-systems-com/administrivia-tap/commit/3383d5ac994d3324ae77ddbafd422de2a2ccfb32))
+* drop the entity pages core now owns ([7d96212](https://github.com/unified-systems-com/administrivia-tap/commit/7d96212c9ed490e582b293fc692fc27752b2162e))
+
 ## [0.5.0](https://github.com/unified-systems-com/administrivia-tap/compare/v0.4.3...v0.5.0) (2026-12-31)
 
 

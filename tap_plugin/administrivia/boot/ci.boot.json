@@ -15,7 +15,7 @@
         "source": {
           "type": "git",
           "url": "https://github.com/unified-systems-com/administrivia-tap",
-          "rev": "v0.5.0"
+          "rev": "v0.5.1"
         }
       }
     ]
