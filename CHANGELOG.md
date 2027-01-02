@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.2](https://github.com/unified-systems-com/administrivia-tap/compare/v0.5.1...v0.5.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* require tap 0.10.0 ([09984c5](https://github.com/unified-systems-com/administrivia-tap/commit/09984c507b53e0103d882951fab9358d1c73328a))
+* require tap 0.10.0 ([3a62e37](https://github.com/unified-systems-com/administrivia-tap/commit/3a62e372e7a1efedf3adbdef97c56480057d6f6d))
+
 ## [0.5.1](https://github.com/unified-systems-com/administrivia-tap/compare/v0.5.0...v0.5.1) (2027-01-01)
 
 
